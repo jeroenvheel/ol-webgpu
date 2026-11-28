@@ -735,6 +735,61 @@
     "webgl2": 117.4,
     "webgpu": 117.7
    }
+  },
+  {
+   "version": "0.1.0-beta.15",
+   "note": "the extent of a layer cuts it off; the build starts when the features are in",
+   "measured": "2026-11-29, on the same machine",
+   "points": {
+    "webgl2": {
+     "ready": [622, 617, 609],
+     "frame": [12.4, 12.4, 12.4],
+     "pick": [0.09, 0.09, 0.09],
+     "stall": [78, 78, 77]
+    },
+    "webgpu": {
+     "ready": [588, 618, 620],
+     "frame": [11.3, 11.9, 11.4],
+     "pick": [0.08, 0.08, 0.09],
+     "stall": [169, 164, 175]
+    }
+   },
+   "lines": {
+    "webgl2": {
+     "ready": [551, 558, 545],
+     "frame": [15.3, 15.4, 15.1],
+     "pick": [0.03, 0.03, 0.03],
+     "stall": [83, 71, 76]
+    },
+    "webgpu": {
+     "ready": [553, 555, 582],
+     "frame": [14.9, 14.6, 14.9],
+     "pick": [0.03, 0.11, 0.04],
+     "stall": [101, 103, 100]
+    }
+   },
+   "polygons": {
+    "webgl2": {
+     "ready": [440, 436, 441],
+     "frame": [11.6, 11.5, 11.5],
+     "pick": [0.04, 0.02, 0.03],
+     "stall": [62, 55, 60]
+    },
+    "webgpu": {
+     "ready": [452, 450, 452],
+     "frame": [11.6, 11.7, 11.5],
+     "pick": [0.06, 0.04, 0.07],
+     "stall": [88, 73, 76]
+    }
+   },
+   "memory": {
+    "webgl2": 234.7,
+    "webgpu": 235.1
+   },
+   "memoryRender": {
+    "webgl2": 117.3,
+    "webgpu": 117.7
+   }
   }
  ],
  "ol": {

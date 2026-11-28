@@ -160,20 +160,20 @@ background and a build that fails, is in
 ## Benchmark
 
 1M points, 200k lines and 100k polygons, one layer, all features in view.
-Milliseconds, lower is better; 0.1.0-beta.14 on an AMD Radeon R9 200.
+Milliseconds, lower is better; 0.1.0-beta.15 on an AMD Radeon R9 200.
 
 | Data set | | ol WebGLVector | WebGL2 | WebGPU |
 |---|---|---|---|---|
-| 1M points | first render | 847 | 625 | **594** |
-| | frame | 47.8 | 12.4 | **11.2** |
-| 200k lines | first render | 1717 | **563** | 570 |
-| | frame | 359.8 | 15.1 | **14.4** |
-| 100k polygons | first render | 1826 | **454** | 473 |
-| | frame | 237.9 | 11.6 | **11.3** |
+| 1M points | first render | 847 | **617** | 618 |
+| | frame | 47.8 | 12.4 | **11.4** |
+| 200k lines | first render | 1717 | **551** | 555 |
+| | frame | 359.8 | 15.3 | **14.9** |
+| 100k polygons | first render | 1826 | **440** | 452 |
+| | frame | 237.9 | **11.5** | 11.6 |
 
 ![Time to first render per release: 1M points, 200k lines and 100k polygons on WebGL2 and WebGPU, with ol's WebGLVector layer as a reference](bench/first-render.svg)
 
-Since the first release the first render became 31–49% shorter. The numbers
+Since the first release the first render became 32–47% shorter. The numbers
 per release, memory, picking, labels, other GPUs and what it all shows are in
 [docs/benchmark.md](docs/benchmark.md).
 
