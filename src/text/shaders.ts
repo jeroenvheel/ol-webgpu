@@ -20,10 +20,16 @@ export const LABEL_UNIFORMS: ReadonlyArray<readonly [string, number]> = [
   ['u_rotation', 1],
   ['u_pixelRatio', 1],
   ['u_time', 1],
+  // the extent of the layer (see `writeLabelUniforms`); `u_unused` fills the block up to a whole `vec4`
+  ['u_clipOn', 1],
+  ['u_unused', 2],
+  ['u_clipX', 4],
+  ['u_clipY', 4],
+  ['u_clipExtent', 4],
 ];
 /** Floats of the uniform block (48 bytes). */
 /** With padding to a whole number of `vec4`s, as the uniform block of WGSL has it. */
-export const LABEL_UNIFORM_FLOATS = 16;
+export const LABEL_UNIFORM_FLOATS = 28;
 
 /** Milliseconds a label takes to fade in or out when decluttering changes. */
 export const FADE = 150;
@@ -67,6 +73,12 @@ const projection = createTransform();
  * opacity is not in here: it is applied when the layer image is composited.
  * The anchors are relative to the set's origin; the origin is projected
  * here with double precision, so labels stay exact at any zoom.
+ *
+ * With an extent of the layer (`clip`, in view coordinates) the labels are
+ * cut off at it: `u_clipX` and `u_clipY` make of a pixel its coordinate
+ * relative to the centre of the view, and `u_clipExtent` is the extent
+ * relative to that centre (so that 32 bit floats tell pixels apart at any
+ * zoom).
  */
 export function writeLabelUniforms(
   out: Float32Array,
@@ -77,6 +89,7 @@ export function writeLabelUniforms(
   atlasWidth: number,
   atlasHeight: number,
   time: number,
+  clip: number[] | null = null,
 ) {
   const p = makeProjectionTransform(frameState, projection);
   const x = set.origin[0] + worldOffset;
@@ -94,6 +107,27 @@ export function writeLabelUniforms(
   out[at + 10] = frameState.viewState.rotation;
   out[at + 11] = frameState.pixelRatio;
   out[at + 12] = time;
+  out[at + 13] = clip ? 1 : 0;
+  out[at + 14] = 0;
+  out[at + 15] = 0;
+  if (clip) {
+    const t = frameState.pixelToCoordinateTransform;
+    const [cx, cy] = frameState.viewState.center;
+    out[at + 16] = t[0];
+    out[at + 17] = t[2];
+    out[at + 18] = t[4] - cx;
+    out[at + 19] = 0;
+    out[at + 20] = t[1];
+    out[at + 21] = t[3];
+    out[at + 22] = t[5] - cy;
+    out[at + 23] = 0;
+    out[at + 24] = clip[0] - cx;
+    out[at + 25] = clip[1] - cy;
+    out[at + 26] = clip[2] - cx;
+    out[at + 27] = clip[3] - cy;
+  } else {
+    out.fill(0, at + 16, at + 28);
+  }
 }
 
 /** Corners of the unit quad, as a triangle strip. */
@@ -118,11 +152,15 @@ uniform vec2 u_atlasSize;
 uniform float u_rotation;
 uniform float u_pixelRatio;
 uniform float u_time;
+uniform vec4 u_clipX;
+uniform vec4 u_clipY;
 out vec4 v_color;
 out vec2 v_texCoord;
 out float v_channel;
 // for a rectangle: position in it and its size, device pixels
 out vec4 v_rect;
+// where the pixel is, relative to the centre of the view (for the extent of the layer)
+out vec2 v_clip;
 
 vec2 rotate(vec2 v, float angle) {
   float c = cos(angle);
@@ -140,6 +178,7 @@ void main() {
     v_color = vec4(0.0);
     v_texCoord = vec2(0.0);
     v_rect = vec4(0.0);
+    v_clip = vec2(0.0);
     return;
   }
   vec2 local = a_corner * a_size;
@@ -160,18 +199,25 @@ void main() {
   }
   px += rotate(local + a_offset, view + a_angle.x);
   gl_Position = vec4(px.x / u_viewport.x * 2.0 - 1.0, 1.0 - px.y / u_viewport.y * 2.0, 0.0, 1.0);
+  v_clip = vec2(dot(u_clipX.xyz, vec3(px, 1.0)), dot(u_clipY.xyz, vec3(px, 1.0)));
   v_color = vec4(a_color.rgb * alpha, alpha);
   v_texCoord = (a_cell.xy + a_corner * a_cell.zw) / u_atlasSize;
 }`,
   fragment: `#version 300 es
-precision mediump float;
+precision highp float;
 uniform sampler2D u_atlas;
+uniform float u_clipOn;
+uniform vec4 u_clipExtent;
 in vec4 v_color;
 in vec2 v_texCoord;
 in float v_channel;
 in vec4 v_rect;
+in vec2 v_clip;
 out vec4 fragColor;
 void main() {
+  if (u_clipOn > 0.5 && (any(lessThan(v_clip, u_clipExtent.xy)) || any(greaterThan(v_clip, u_clipExtent.zw)))) {
+    discard;
+  }
   vec4 cell = texture(u_atlas, v_texCoord);
   float coverage = v_channel < 0.5 ? cell.r : cell.g;
   if (v_channel > 1.5) {
@@ -195,6 +241,11 @@ struct Uniforms {
   rotation: f32,
   pixelRatio: f32,
   time: f32,
+  clipOn: f32,
+  unused: vec2<f32>,
+  clipX: vec4<f32>,
+  clipY: vec4<f32>,
+  clipExtent: vec4<f32>,
 };
 @group(0) @binding(0) var<uniform> u: Uniforms;
 @group(0) @binding(1) var atlas: texture_2d<f32>;
@@ -207,6 +258,8 @@ struct VertexOut {
   @location(2) channel: f32,
   // for a rectangle: position in it and its size, device pixels
   @location(3) rect: vec4<f32>,
+  // where the pixel is, relative to the centre of the view (for the extent of the layer)
+  @location(4) clip: vec2<f32>,
 };
 
 fn rotate(v: vec2<f32>, angle: f32) -> vec2<f32> {
@@ -254,6 +307,7 @@ fn vs(
   }
   px = px + rotate(local + offset, view + angle.x);
   out.position = vec4<f32>(px.x / u.viewport.x * 2.0 - 1.0, 1.0 - px.y / u.viewport.y * 2.0, 0.0, 1.0);
+  out.clip = vec2<f32>(dot(u.clipX.xyz, vec3<f32>(px, 1.0)), dot(u.clipY.xyz, vec3<f32>(px, 1.0)));
   out.color = vec4<f32>(color.rgb, 1.0) * alpha;
   out.texCoord = (cell.xy + corner * cell.zw) / u.atlasSize;
   return out;
@@ -261,6 +315,9 @@ fn vs(
 
 @fragment
 fn fs(in: VertexOut) -> @location(0) vec4<f32> {
+  if (u.clipOn > 0.5 && (any(in.clip < u.clipExtent.xy) || any(in.clip > u.clipExtent.zw))) {
+    discard;
+  }
   let cell = textureSampleLevel(atlas, atlasSampler, in.texCoord, 0.0);
   var coverage = select(cell.g, cell.r, in.channel < 0.5);
   if (in.channel > 1.5) {

@@ -84,12 +84,14 @@ export class UniformState {
   /**
    * @param worldToView frame world→clip transform (already offset for the rendered world)
    * @param geometryInvert inverse of the transform the buffers were built with
+   * @param clip the extent to draw within, in the coordinates of the world that is drawn (null: all)
    */
   compute(
     frameState: FrameState,
     worldToView: Transform,
     geometryInvert: Transform,
     framebufferHeight: number,
+    clip: number[] | null = null,
   ): Map<string, ResolvedUniform> {
     const out = new Map<string, ResolvedUniform>();
     const size = frameState.size;
@@ -104,7 +106,17 @@ export class UniformState {
     out.set('u_rotation', vs.rotation);
 
     // renderer uniforms (VectorLayer.js constructor)
-    out.set('u_renderExtent', [0, 0, 0, 0]);
+    // The extent of the layer, in the coordinates of the buffers (what `pxToWorld` of
+    // the shaders gives): outside it nothing is drawn. Zeros: no extent. ol's WebGL
+    // vector layer always sets zeros; its Canvas layers clip to the extent.
+    if (clip) {
+      makeInverse(tmpTransform, geometryInvert);
+      const low = applyTransform(tmpTransform, [clip[0], clip[1]]);
+      const high = applyTransform(tmpTransform, [clip[2], clip[3]]);
+      out.set('u_renderExtent', [Math.min(low[0], high[0]), Math.min(low[1], high[1]), Math.max(low[0], high[0]), Math.max(low[1], high[1])]);
+    } else {
+      out.set('u_renderExtent', [0, 0, 0, 0]);
+    }
     out.set('u_globalAlpha', 1);
     out.set('u_one', 1);
     out.set('u_depth', 0);

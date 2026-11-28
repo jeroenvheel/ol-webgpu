@@ -521,7 +521,7 @@ export default class WebGL2VectorRenderer extends BaseGpuVectorRenderer<GLBuffer
       const invert = this.buffers!.invertVerticesTransform;
       for (const world of worlds) {
         this.worldTransform(frameState, world, worldWidth, this.transform);
-        const values = this.uniformState.compute(frameState, this.transform, invert, height);
+        const values = this.uniformState.compute(frameState, this.transform, invert, height, this.clipFor(frameState, world * worldWidth));
         if (plan.levels) {
           // one z-index after the other: its fills, strokes and symbols, of every style
           for (const level of plan.levels) {
@@ -666,7 +666,7 @@ export default class WebGL2VectorRenderer extends BaseGpuVectorRenderer<GLBuffer
         w.dirtyFrom = Infinity;
         w.dirtyTo = 0;
       }
-      writeLabelUniforms(u, 0, frameState, set, w.world * frame.worldWidth, frame.page.canvas.width, frame.page.canvas.height, frame.time);
+      writeLabelUniforms(u, 0, frameState, set, w.world * frame.worldWidth, frame.page.canvas.width, frame.page.canvas.height, frame.time, this.clipFor(frameState, 0));
       let at = 0;
       for (const [name, size] of LABEL_UNIFORMS) {
         const location = r.uniforms[name];

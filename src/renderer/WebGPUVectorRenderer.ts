@@ -525,7 +525,7 @@ export default class WebGPUVectorRenderer extends BaseGpuVectorRenderer<GPUBuffe
       const invert = this.buffers!.invertVerticesTransform;
       for (const world of worlds) {
         this.worldTransform(frameState, world, worldWidth, this.transform);
-        const values = this.uniformState.compute(frameState, this.transform, invert, height);
+        const values = this.uniformState.compute(frameState, this.transform, invert, height, this.clipFor(frameState, world * worldWidth));
         if (plan.levels) {
           // one z-index after the other: its fills, strokes and symbols, of every style;
           // the uniforms are per world and program, whatever the part
@@ -698,7 +698,7 @@ export default class WebGPUVectorRenderer extends BaseGpuVectorRenderer<GPUBuffe
     const module = device.createShaderModule({code: LABEL_WGSL, label: 'ol-webgpu labels'});
     const layout = device.createBindGroupLayout({
       entries: [
-        {binding: 0, visibility: GPUShaderStage.VERTEX, buffer: {type: 'uniform', hasDynamicOffset: true}},
+        {binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: {type: 'uniform', hasDynamicOffset: true}},
         {binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: {sampleType: 'float'}},
         {binding: 2, visibility: GPUShaderStage.FRAGMENT, sampler: {type: 'filtering'}},
       ],
@@ -816,7 +816,7 @@ export default class WebGPUVectorRenderer extends BaseGpuVectorRenderer<GPUBuffe
       r.uniforms = device.createBuffer({size: Math.max(4, worlds.length) * r.slotSize, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST, label: 'ol-webgpu label uniforms'});
     }
     worlds.forEach((w, i) => {
-      writeLabelUniforms(r.uniformData, i * floatsPerSlot, frameState, set, w.world * frame.worldWidth, atlas.canvas.width, atlas.canvas.height, frame.time);
+      writeLabelUniforms(r.uniformData, i * floatsPerSlot, frameState, set, w.world * frame.worldWidth, atlas.canvas.width, atlas.canvas.height, frame.time, this.clipFor(frameState, 0));
     });
     device.queue.writeBuffer(r.uniforms, 0, r.uniformData, 0, worlds.length * floatsPerSlot);
     if (!r.group || r.groupResources[0] !== r.uniforms || r.groupResources[1] !== atlas.view) {

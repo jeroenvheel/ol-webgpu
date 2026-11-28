@@ -14,11 +14,11 @@ import type {FrameState} from 'ol/Map.js';
 import ViewHint from 'ol/ViewHint.js';
 import {type Coordinate, wrapX} from 'ol/coordinate.js';
 import {type EventsKey, listen, unlistenByKey} from 'ol/events.js';
-import {buffer as bufferExtent, createEmpty, equals as extentEquals, getWidth} from 'ol/extent.js';
+import {buffer as bufferExtent, containsCoordinate, createEmpty, equals as extentEquals, getWidth} from 'ol/extent.js';
 import {asArray, toString as colorToString} from 'ol/color.js';
 import {type default as Layer, inView} from 'ol/layer/Layer.js';
 import type {Pixel} from 'ol/pixel.js';
-import {getTransformFromProjections, getUserProjection, toUserExtent, toUserResolution} from 'ol/proj.js';
+import {fromUserExtent, getTransformFromProjections, getUserProjection, toUserExtent, toUserResolution} from 'ol/proj.js';
 import {
   generateLineStringRenderInstructions,
   generatePointRenderInstructions,
@@ -628,7 +628,26 @@ export default abstract class BaseGpuVectorRenderer<B, S extends Surface = Surfa
   private buildPasses(): StylePasses {
     // symbols that take part in decluttering fade in and out (see render/symbols.ts)
     const fades = !!this.declutter && this.textMode === 'gpu' && !!buildSymbolEvaluator(this.style, this.variables, () => 0);
-    return buildStylePasses(this.style, this.variables, this.smoothFill, this.textMode === 'canvas', fades);
+    this.clips = !!this.getLayer().getExtent();
+    return buildStylePasses(this.style, this.variables, this.smoothFill, this.textMode === 'canvas', fades, this.clips);
+  }
+
+  /** The layer had an extent when its passes were made: its symbols are cut off at it (see `buildStylePasses`). */
+  private clips = false;
+
+  /**
+   * The extent of the layer (its `extent` option) in the coordinates of the
+   * view, for the world copy that is `worldOffset` to the right: nothing of
+   * the layer is drawn or hit outside it, as with ol's Canvas layers. Null
+   * without an extent.
+   */
+  protected clipFor(frameState: FrameState, worldOffset: number): number[] | null {
+    const own = this.getLayer().getExtent();
+    if (!own) {
+      return null;
+    }
+    const extent = fromUserExtent(own, frameState.viewState.projection);
+    return [extent[0] - worldOffset, extent[1], extent[2] - worldOffset, extent[3]];
   }
 
   // --- style -----------------------------------------------------------
@@ -807,6 +826,10 @@ export default abstract class BaseGpuVectorRenderer<B, S extends Surface = Surfa
 
   override prepareFrame(frameState: FrameState): boolean {
     this.lastZoom = frameState.viewState.zoom;
+    if (!!this.getLayer().getExtent() !== this.clips) {
+      // the layer got an extent, or lost it: the shaders of its symbols are others
+      this.setStyle(this.style, this.variables);
+    }
     this.updateSurface(frameState);
     // the data does not wait for a backend that is on its way (see `whenBackend`)
     const backend = this.prepareBackend(frameState);
@@ -1339,6 +1362,11 @@ export default abstract class BaseGpuVectorRenderer<B, S extends Surface = Surfa
   private *iteratePicks(coordinate: Coordinate, frameState: FrameState, hitTolerance: number): Generator<FeatureLike> {
     if (!this.hitDetection) {
       throw new Error('`forEachFeatureAtCoordinate` cannot be used on an ol-webgpu layer with `disableHitDetection: true`.');
+    }
+    // what is outside the extent of the layer is not drawn, and not hit
+    const clip = this.clipFor(frameState, 0);
+    if (clip && !containsCoordinate(clip, coordinate)) {
+      return;
     }
     // labels are drawn over the geometries
     const labelled: FeatureLike[] = [];

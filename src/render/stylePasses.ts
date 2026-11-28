@@ -119,8 +119,17 @@ export function fadeClock(): number {
 /**
  * @param textAttributes also the attributes of the `text-*` properties, which only ol's text worker reads
  * @param symbolFade symbols fade in and out by `FADE_ATTRIBUTE`
+ * @param clip the layer has an extent: symbols are cut off at it too (ol's
+ *   shaders do that for fills and strokes only, by `u_renderExtent`)
  */
-export function buildStylePasses(style: FlatStyleLike, variables: Record<string, any>, smoothFill = false, textAttributes = true, symbolFade = false): StylePasses {
+export function buildStylePasses(
+  style: FlatStyleLike,
+  variables: Record<string, any>,
+  smoothFill = false,
+  textAttributes = true,
+  symbolFade = false,
+  clip = false,
+): StylePasses {
   const styleShaders = convertStyleToShaders((textAttributes ? style : withoutText(style)) as any, variables);
 
   // the ref goes first so its offset is always 0
@@ -202,6 +211,13 @@ export function buildStylePasses(style: FlatStyleLike, variables: Record<string,
     }
     if (b.getSymbolVertexShader()) {
       let instanced = custom;
+      if (clip) {
+        // as the fills and strokes of ol's shaders: nothing outside `u_renderExtent`
+        const at = 'pxToWorld(gl_FragCoord.xy / u_pixelRatio)';
+        const outside = `(abs(u_renderExtent[0] - u_renderExtent[2]) > 0.0 && (any(lessThan(${at}, u_renderExtent.xy)) || any(greaterThan(${at}, u_renderExtent.zw))))`;
+        const own = b.getFragmentDiscardExpression();
+        b.setFragmentDiscardExpression(own ? `(${own}) || ${outside}` : outside);
+      }
       if (symbolFade) {
         // After the fills and strokes were made: only the symbols get the attribute.
         // (The builder is not used after this.)

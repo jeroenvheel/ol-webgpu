@@ -63,7 +63,7 @@ const server = await createServer({
   root: here,
   logLevel: 'warn',
   server: {port: 5181, strictPort: false, fs: {allow: [root]}},
-  optimizeDeps: {entries: ['harness.ts', 'cases/*/main.js', 'gputext.ts', 'labels.ts', 'bend.ts', 'smooth.ts', 'workers.ts', 'slices.ts', 'order.ts', 'removed.ts', 'symbols.ts', 'renderfeature.ts', 'rebuild.ts']},
+  optimizeDeps: {entries: ['harness.ts', 'cases/*/main.js', 'gputext.ts', 'labels.ts', 'bend.ts', 'smooth.ts', 'workers.ts', 'slices.ts', 'order.ts', 'removed.ts', 'extent.ts', 'symbols.ts', 'renderfeature.ts', 'rebuild.ts']},
   worker: {format: 'es'},
   plugins: [
     {
@@ -679,6 +679,18 @@ if (args.rebuild !== 'false' && (!args.match || 'rebuild'.includes(args.match) |
       removed[layer] = {'removed page finished': {ok: false, detail: errors.join(' | ').slice(0, 300)}};
     }
   }
+  // the extent of a layer (extent.ts)
+  const clipped = {};
+  for (const layer of layers.filter((l) => l !== 'ol')) {
+    errors.length = 0;
+    await page.goto(`${base}extent.html?layer=${layer}`);
+    try {
+      await page.waitForFunction(() => window.__extent, null, {timeout: 60_000, polling: 50});
+      clipped[layer] = await page.evaluate(() => window.__extent);
+    } catch {
+      clipped[layer] = {'extent page finished': {ok: false, detail: errors.join(' | ').slice(0, 300)}};
+    }
+  }
   // symbols that take part in decluttering (symbols.ts)
   const symbols = {};
   for (const layer of layers.filter((l) => l !== 'ol')) {
@@ -709,7 +721,7 @@ if (args.rebuild !== 'false' && (!args.match || 'rebuild'.includes(args.match) |
   }
   const checkNames = [...new Set(Object.values(checks).flatMap((c) => Object.keys(c)))];
   // the checks of smooth.ts are of the two layers only
-  for (const pages of [smooth, extra, ordered, removed, symbols]) {
+  for (const pages of [smooth, extra, ordered, removed, clipped, symbols]) {
     for (const name of new Set(Object.values(pages).flatMap((c) => Object.keys(c)))) {
       checkNames.push(name);
       for (const run of Object.keys(checks)) {
