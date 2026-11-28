@@ -27,6 +27,7 @@
     does, where ol's text post-process applies the alpha twice.
 - **Labels from ol's text worker** (`text: 'canvas'`) have ol's own
   limitations:
+  - They are not cut off at the `extent` of the layer.
   - Only fonts available inside a worker can be used: system fonts, or fonts
     the worker loads itself. Web fonts from the page's `@font-face` are not
     seen (with ol's `WebGLVector` neither).

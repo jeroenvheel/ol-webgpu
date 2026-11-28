@@ -127,6 +127,12 @@ ol/source/Vector ──► FeatureBatch ──────► render instruction
 - **Another source.** After `layer.setSource()` the layer shows the features
   of the new source and nothing of the one before; without a source it
   shows nothing.
+- **The extent of a layer.** With an `extent` (the option, or `setExtent()`)
+  the layer is cut off at it, per pixel and also in a view that is turned:
+  fills and strokes by the test ol's shaders have for it (which ol's WebGL
+  vector layer never switches on), symbols by the same test added to their
+  shader, labels by one in theirs. A hit outside the extent finds nothing.
+  Layers without an extent have the shaders they had.
 - **Background.** The `background` option of a layer (a colour, or a function
   of the resolution) is the background colour of its canvas element, with
   the layer's opacity and only while the layer is visible, as with ol's

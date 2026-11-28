@@ -174,6 +174,13 @@ up their renderers and are drawn again when it is back, and so do those of a
 map whose element is taken from the page and put back; features are loaded
 during an animation only with `updateWhileAnimating`.
 
+**The extent of a layer.** `test/rendering/extent.ts` has a fill, a stroke, a
+symbol and a label, each across an edge of the extent of their layer, and
+checks 6 situations on both backends: each is drawn 5 units inside the
+extent and not 5 units outside it, also in a view that is turned and in one
+that moved and zoomed; outside nothing is hit; a layer that loses its
+extent is drawn whole, and is cut off again when it gets one.
+
 **Big layers and the page.** `test/rendering/slices.ts`: a change in a big
 layer is built in slices, a change that comes during the slices is built
 too, and a `renderOrder` is sorted in slices, with only what changed sorted

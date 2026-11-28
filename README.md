@@ -65,7 +65,9 @@ it.
 
 Options and methods mirror `ol/layer/WebGLVector`: `source`, `style`,
 `variables`, `updateStyleVariables()`, `setStyle()`, `disableHitDetection`,
-`background`, and what every ol layer has. On top of those:
+`background`, and what every ol layer has. The `extent` of a layer cuts it off:
+nothing is drawn or hit outside it, as with ol's Canvas layers (ol's WebGL
+vector layer draws all of it). On top of those:
 
 | Option | Default | |
 |---|---|---|
