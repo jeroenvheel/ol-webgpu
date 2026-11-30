@@ -51,7 +51,12 @@ two backends and GPU-evaluated styles.
   (`text-placement: 'line'`, with `text-max-angle`, `text-repeat`,
   `text-keep-upright`). Only the features in view (plus a margin) are laid
   out, a slice per frame (10 ms, 4 ms while the view moves); the labels on
-  screen stay until the new ones are ready. A new layout is made when the
+  screen stay until the new ones are ready. The layout of a point label
+  (its glyphs and its box, all but where it is) is kept for the next two
+  layouts of the layer, so a label that is still in view after the view
+  moved, or that says the same as another, is not laid out again: a layout
+  of 59 000 labels without decluttering takes 411 ms where it took 767,
+  one of 2 300 decluttered labels of 59 000 measured 190 where it took 238. A new layout is made when the
   view leaves that area, and when the resolution (or, for text along lines
   and with decluttering, the rotation) has changed and the view has settled.
   Text along a line that is kept upright has its glyphs for both directions

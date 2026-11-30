@@ -24,6 +24,7 @@ import {
   type AtlasPage,
   type AtlasUse,
   DROP_BINS,
+  type Glyph,
   type GlyphAtlas,
   SUBPIXEL_BINS,
   createAtlasUse,
@@ -158,6 +159,8 @@ export interface LayoutOptions {
    * of use in a view that turns: false leaves them out. Default true.
    */
   twoWay?: boolean;
+  /** Where the layouts of point labels are kept between the layouts of the layer (none: each is made anew). */
+  layouts?: KeptLayouts;
 }
 
 /**
@@ -708,8 +711,81 @@ export class LabelBuilder {
     }
   }
 
-  /** Glyph quads and box of a point label, relative to its anchor. */
+  /**
+   * Glyph quads and box of a point label, relative to its anchor.
+   *
+   * Only the anchor of a label is not in its layout, so the layout is kept
+   * (see `KeptLayouts`): the next layout of the layer, after the view moved,
+   * and any other label of it that says the same in the same style take it
+   * as it is. Laying a label out is most of what a layout costs (some 10 of
+   * 13 microseconds a label).
+   */
   private pointLayout(text: Text, style: TextValues): PointLayout | null {
+    const layouts = this.options.layouts;
+    if (!layouts) {
+      return this.makePointLayout(text, style, []);
+    }
+    const value = style.value;
+    const padding = text.getPadding();
+    const backgroundFill = text.getBackgroundFill();
+    const backgroundStroke = text.getBackgroundStroke();
+    const key =
+      (this.boxesOnly ? 'b' : 'g') +
+      this.options.pixelRatio +
+      KEY +
+      style.font +
+      KEY +
+      style.strokeWidth +
+      KEY +
+      style.scale[0] +
+      KEY +
+      style.scale[1] +
+      KEY +
+      (style.lightFill ? 1 : 0) +
+      (style.lightHalo ? 1 : 0) +
+      (text.getRotateWithView() ? 1 : 0) +
+      KEY +
+      (text.getTextAlign() ?? '') +
+      KEY +
+      (text.getJustify() ?? '') +
+      KEY +
+      (text.getTextBaseline() ?? '') +
+      KEY +
+      (text.getOffsetX() || 0) +
+      KEY +
+      (text.getOffsetY() || 0) +
+      KEY +
+      (text.getRotation() || 0) +
+      KEY +
+      (padding ? padding.join() : '') +
+      KEY +
+      (backgroundFill ? String(backgroundFill.getColor()) : '') +
+      KEY +
+      (backgroundStroke ? String(backgroundStroke.getColor()) + '/' + (backgroundStroke.getWidth() ?? 1) : '') +
+      KEY +
+      (Array.isArray(value) ? value.join(KEY) : value);
+    const kept = layouts.get(this.page, key);
+    if (kept) {
+      // its cells are in use by this layout too (see `Face.glyph`)
+      const use = this.use;
+      for (const g of kept.glyphs) {
+        if (g.used !== use.id) {
+          g.used = use.id;
+          use.area += (g.w + 1) * (g.h + 1);
+        }
+      }
+      return kept.layout;
+    }
+    const taken: Glyph[] = [];
+    const layout = this.makePointLayout(text, style, taken);
+    if (layout) {
+      layouts.set(key, {layout, glyphs: taken});
+    }
+    return layout;
+  }
+
+  /** @param taken gets the cells the layout has glyphs in */
+  private makePointLayout(text: Text, style: TextValues, taken: Glyph[]): PointLayout | null {
     const atlas = this.atlas;
     const value = style.value;
     // chunks as ol: text, font, text, font, ... with '\n' between lines
@@ -793,11 +869,13 @@ export class LabelBuilder {
             }
             const g = face.glyph(segs[k], bin, drop);
             if (g.w > 0) {
+              taken.push(g);
               quads.push(cornerX + (whole - g.leftTexels) / pixelRatio, cornerY + (row - g.topTexels) / pixelRatio, g.w / pixelRatio, g.h / pixelRatio, g.x, g.y, g.w, g.h);
             }
           } else {
             const g = face.glyph(segs[k]);
             if (g.w > 0) {
+              taken.push(g);
               quads.push(bx + (pen + g.left) * sx, by + (cy + g.top) * sy, g.width * sx, g.height * sy, g.x, g.y, g.w, g.h);
             }
           }
@@ -1231,6 +1309,61 @@ interface TextValues {
   scale: number[];
   mode: number;
   zIndex: number;
+}
+
+/** Between the parts of the key of a kept layout: a character no text or font has. */
+const KEY = '\u0001';
+/** A layout of a point label that is kept, with the cells of the atlas it has glyphs in. */
+interface KeptLayout {
+  layout: PointLayout;
+  glyphs: Glyph[];
+}
+
+/**
+ * The layouts of the point labels of a layer, kept from one layout of the
+ * layer to the next: those the last layout used, and those the one before
+ * it did. What neither used is gone, so labels that are no longer in view,
+ * or texts that changed, do not add up. They are of one page of the atlas:
+ * with another page (the atlas started over) they start over too.
+ */
+export class KeptLayouts {
+  private page: AtlasPage | null = null;
+  private now = new Map<string, KeptLayout>();
+  private before = new Map<string, KeptLayout>();
+
+  /** A layout of the layer starts. */
+  next() {
+    this.before = this.now;
+    this.now = new Map();
+  }
+
+  /** @internal */
+  get(page: AtlasPage, key: string): KeptLayout | undefined {
+    if (page !== this.page) {
+      this.page = page;
+      this.now = new Map();
+      this.before = new Map();
+      return undefined;
+    }
+    let kept = this.now.get(key);
+    if (!kept) {
+      kept = this.before.get(key);
+      if (kept) {
+        this.now.set(key, kept);
+      }
+    }
+    return kept;
+  }
+
+  /** @internal */
+  set(key: string, kept: KeptLayout) {
+    this.now.set(key, kept);
+  }
+
+  /** How many layouts are kept (for tests). */
+  get size(): number {
+    return this.now.size;
+  }
 }
 
 interface PointLayout {

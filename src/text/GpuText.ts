@@ -19,7 +19,7 @@ import {FADE, HIDDEN, SHOWN, fadeAlpha, fadeFrom} from './shaders.js';
 import {worldOf} from '../render/uniforms.js';
 import {type AtlasPage, sharedAtlas} from './atlas.js';
 import {CandidateSelection, Occupancy} from './declutter.js';
-import {LabelBuilder, type LabelSet, type LayoutOptions, MODE_DECLUTTER, MODE_NONE, orderByWhole, partBox, reads} from './layout.js';
+import {KeptLayouts, LabelBuilder, type LabelSet, type LayoutOptions, MODE_DECLUTTER, MODE_NONE, orderByWhole, partBox, reads} from './layout.js';
 import {type TextEvaluator, buildTextEvaluator} from './style.js';
 
 const NONE: ReadonlySet<FeatureLike> = new Set();
@@ -183,6 +183,8 @@ export default class GpuText {
    * layout show the labels that have to turn around as they were).
    */
   private turns = false;
+  /** The layouts of the point labels of the last two layouts (see `KeptLayouts`). */
+  private readonly layouts = new KeptLayouts();
   private lastRotation: number | null = null;
   private readonly unlistenAtlas: () => void;
   /** Screen boxes of the shown labels, for hit detection. */
@@ -320,6 +322,8 @@ export default class GpuText {
     }
     const t1 = performance.now();
     const set = builder.finish();
+    // what this layout used is kept for the next one; what only the one before it used goes
+    this.layouts.next();
     this.next = {set, key: job.key, rejected: job.rejected};
     this.stats = {
       features: job.features,
@@ -465,6 +469,7 @@ export default class GpuText {
       boxesOnly: measuring,
       symbol: this.symbolOf,
       twoWay: want.twoWay,
+      layouts: this.layouts,
     };
     return {
       strips,

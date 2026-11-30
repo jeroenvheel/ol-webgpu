@@ -5,7 +5,7 @@
  * chunks of a label along a line.
  */
 import {describe, expect, it} from 'vitest';
-import {contentKey, joinChunks, orderBy, orderByWhole, reads} from '../../src/text/layout.js';
+import {KeptLayouts, contentKey, joinChunks, orderBy, orderByWhole, reads} from '../../src/text/layout.js';
 
 const ZWJ = '‍';
 // "salam" in Arabic: seen, lam, alef, meem
@@ -133,5 +133,44 @@ describe('orderByWhole', () => {
   it('orders whole numbers of up to 32 bits, equal ones as they are', () => {
     const values = Uint32Array.of(70000, 3, 4000000000, 3, 65536, 0);
     expect([...orderByWhole(values, values.length)]).toEqual([5, 1, 3, 4, 0, 2]);
+  });
+});
+
+describe('KeptLayouts', () => {
+  const page = {generation: 1, version: 1, canvas: null as any};
+  const kept = (name: string) => ({layout: {name} as any, glyphs: []});
+
+  it('gives back what the last layout and the one before it used', () => {
+    const layouts = new KeptLayouts();
+    expect(layouts.get(page, 'a')).toBeUndefined();
+    layouts.set('a', kept('a'));
+    layouts.set('b', kept('b'));
+    expect((layouts.get(page, 'a')!.layout as any).name).toBe('a');
+    // the next layout uses a only
+    layouts.next();
+    expect(layouts.get(page, 'a')).toBeDefined();
+    expect(layouts.size).toBe(1);
+    // b is still there for the one after it, as that one did not finish without it yet
+    expect(layouts.get(page, 'b')).toBeDefined();
+  });
+
+  it('drops what two layouts in a row did not use', () => {
+    const layouts = new KeptLayouts();
+    layouts.get(page, 'a');
+    layouts.set('a', kept('a'));
+    layouts.set('b', kept('b'));
+    layouts.next();
+    expect(layouts.get(page, 'a')).toBeDefined();
+    layouts.next();
+    expect(layouts.get(page, 'a')).toBeDefined();
+    expect(layouts.get(page, 'b')).toBeUndefined();
+  });
+
+  it('starts over with another page of the atlas', () => {
+    const layouts = new KeptLayouts();
+    layouts.get(page, 'a');
+    layouts.set('a', kept('a'));
+    expect(layouts.get({...page, generation: 2}, 'a')).toBeUndefined();
+    expect(layouts.size).toBe(0);
   });
 });
