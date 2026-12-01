@@ -149,4 +149,12 @@ the features of the area, measuring them, choosing the labels that can win a
 place, and laying those out. Up to 0.1.0-beta.12 the first and the third of
 those were done in one go each, and the worst frame was 121 ms.
 
+## Next to the WebGPU renderer of OpenLayers
+
+OpenLayers has a WebGPU renderer of its own in the making, on a branch. How
+it does with the data sets above, next to this layer, is in
+[bench/compare-openlayers-webgpu-2026-12-01.md](../bench/compare-openlayers-webgpu-2026-12-01.md):
+its frames are as fast or faster, the first render takes 6 to 8 times as
+long, and a pick 60 to 320 ms.
+
 [Back to the README](../README.md)
