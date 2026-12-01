@@ -33,7 +33,7 @@ const sizes = {
 const layerNames = (params.get('layers') ?? 'ol').split(',').filter(Boolean);
 // style variants to isolate shader costs: full | fill | stroke | simple
 const styleVariant = params.get('style') ?? 'full';
-const style: any =
+const baseStyle: any =
   styleVariant === 'fill'
     ? {'fill-color': benchStyle['fill-color']}
     : styleVariant === 'stroke'
@@ -41,6 +41,17 @@ const style: any =
       : styleVariant === 'simple'
         ? {'fill-color': '#1b9e77aa', 'stroke-color': '#d95f02', 'stroke-width': 1, 'circle-radius': 3, 'circle-fill-color': '#7570b3'}
         : benchStyle;
+// &strokeWidth=1: every stroke that wide, to see what the width of a stroke costs
+const strokeWidth = params.get('strokeWidth');
+const style: any = strokeWidth && 'stroke-width' in baseStyle ? {...baseStyle, 'stroke-width': Number(strokeWidth)} : baseStyle;
+// &scale=0.5: a map of half the width and half the height, to see what the pixels cost
+const mapScale = Number(params.get('scale') ?? 1);
+if (mapScale !== 1) {
+  const el = document.getElementById('map')!;
+  const box = el.getBoundingClientRect();
+  el.style.width = box.width * mapScale + 'px';
+  el.style.height = box.height * mapScale + 'px';
+}
 const logEl = document.getElementById('log')!;
 const lines: string[] = [];
 function log(s: string) {

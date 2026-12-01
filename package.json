@@ -47,6 +47,7 @@
     "test:memory": "node test/memory/run.js",
     "test:dist": "node test/consumer/run.js",
     "bench": "node bench/run.js",
+    "bench:machine": "node bench/machine.js",
     "fetch-upstream": "node tasks/fetch-upstream.js",
     "sync-upstream-tests": "node tasks/sync-upstream-tests.js",
     "sync-local": "node tasks/sync-local.js",
