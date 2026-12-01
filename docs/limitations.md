@@ -3,8 +3,9 @@
 - **Labels on the GPU** (`text: 'gpu'`):
   - Text styles are evaluated on the main thread, per feature in view, at
     each layout. With very many labels in view this is the cost to watch
-    (about 4 µs to measure a label, 10 µs to lay one out with glyphs).
-    Without `declutter` every label in view gets glyphs.
+    (about 4 µs to measure a label, 10 µs to lay one out with glyphs; a
+    point label that was in one of the last two layouts takes the layout
+    kept from it). Without `declutter` every label in view gets glyphs.
   - Labels are laid out for one resolution. While zooming they keep their
     size and anchor, but text along a line does not follow the line more
     closely, and labels that would newly fit only appear after the view

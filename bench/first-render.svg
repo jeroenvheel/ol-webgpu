@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 372" width="960" height="372" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
 <title id="t">Time to first render per release of ol-webgpu</title>
-<desc id="d">Milliseconds from adding a layer to rendercomplete, for 1M points, 200k lines and 100k polygons, on WebGL2 and WebGPU, for releases 0.1.0-beta.0 to beta.15, with ol's WebGLVector layer as a reference. The numbers are in bench/history.json.</desc>
+<desc id="d">Milliseconds from adding a layer to rendercomplete, for 1M points, 200k lines and 100k polygons, on WebGL2 and WebGPU, for releases 0.1.0-beta.0 to beta.16, with ol's WebGLVector layer as a reference. The numbers are in bench/history.json.</desc>
 <style>
   .surface { fill: #ffffff; }
   .primary { fill: #191919; }
@@ -47,52 +47,54 @@
 <line class="grid" x1="0" y1="96" x2="237.3" y2="96"/>
 <text class="secondary num" x="-8" y="100" text-anchor="end">2000</text>
 <text class="secondary num" x="0" y="346" text-anchor="middle">0</text>
-<text class="secondary num" x="47.5" y="346" text-anchor="middle">3</text>
-<text class="secondary num" x="94.9" y="346" text-anchor="middle">6</text>
-<text class="secondary num" x="142.4" y="346" text-anchor="middle">9</text>
-<text class="secondary num" x="189.9" y="346" text-anchor="middle">12</text>
-<text class="secondary num" x="237.3" y="346" text-anchor="middle">15</text>
+<text class="secondary num" x="44.5" y="346" text-anchor="middle">3</text>
+<text class="secondary num" x="89" y="346" text-anchor="middle">6</text>
+<text class="secondary num" x="133.5" y="346" text-anchor="middle">9</text>
+<text class="secondary num" x="178" y="346" text-anchor="middle">12</text>
+<text class="secondary num" x="237.3" y="346" text-anchor="middle">16</text>
 <text class="secondary" x="0" y="364">release 0.1.0-beta.N</text>
 <line class="ref" x1="0" y1="229.7" x2="237.3" y2="229.7"/>
 <text class="secondary num" x="258.3" y="233.7">847</text>
-<polyline class="line s1" points="0,223.5 15.8,225.3 31.6,227.2 47.5,226 63.3,227.2 79.1,226.3 94.9,250.3 110.8,251.4 126.6,252.6 142.4,252.6 158.2,252.3 174,257.4 189.9,259.2 205.7,259.9 221.5,255.5 237.3,256.4"/>
+<polyline class="line s1" points="0,223.5 14.8,225.3 29.7,227.2 44.5,226 59.3,227.2 74.2,226.3 89,250.3 103.8,251.4 118.7,252.6 133.5,252.6 148.3,252.3 163.2,257.4 178,259.2 192.8,259.9 207.7,255.5 222.5,256.4 237.3,257"/>
 <circle class="dot s1f" cx="0" cy="223.5" r="3.5"/>
-<circle class="dot s1f" cx="15.8" cy="225.3" r="3.5"/>
-<circle class="dot s1f" cx="31.6" cy="227.2" r="3.5"/>
-<circle class="dot s1f" cx="47.5" cy="226" r="3.5"/>
-<circle class="dot s1f" cx="63.3" cy="227.2" r="3.5"/>
-<circle class="dot s1f" cx="79.1" cy="226.3" r="3.5"/>
-<circle class="dot s1f" cx="94.9" cy="250.3" r="3.5"/>
-<circle class="dot s1f" cx="110.8" cy="251.4" r="3.5"/>
-<circle class="dot s1f" cx="126.6" cy="252.6" r="3.5"/>
-<circle class="dot s1f" cx="142.4" cy="252.6" r="3.5"/>
-<circle class="dot s1f" cx="158.2" cy="252.3" r="3.5"/>
-<circle class="dot s1f" cx="174" cy="257.4" r="3.5"/>
-<circle class="dot s1f" cx="189.9" cy="259.2" r="3.5"/>
-<circle class="dot s1f" cx="205.7" cy="259.9" r="3.5"/>
-<circle class="dot s1f" cx="221.5" cy="255.5" r="3.5"/>
-<circle class="dot s1f" cx="237.3" cy="256.4" r="3.5"/>
-<polyline class="line s2" points="0,193.2 15.8,198.1 31.6,199.1 47.5,194.9 63.3,199.7 79.1,201.2 94.9,224.4 110.8,220.8 126.6,224.1 142.4,221.6 158.2,222.6 174,245.9 189.9,258.3 205.7,258.1 221.5,259.1 237.3,256.3"/>
+<circle class="dot s1f" cx="14.8" cy="225.3" r="3.5"/>
+<circle class="dot s1f" cx="29.7" cy="227.2" r="3.5"/>
+<circle class="dot s1f" cx="44.5" cy="226" r="3.5"/>
+<circle class="dot s1f" cx="59.3" cy="227.2" r="3.5"/>
+<circle class="dot s1f" cx="74.2" cy="226.3" r="3.5"/>
+<circle class="dot s1f" cx="89" cy="250.3" r="3.5"/>
+<circle class="dot s1f" cx="103.8" cy="251.4" r="3.5"/>
+<circle class="dot s1f" cx="118.7" cy="252.6" r="3.5"/>
+<circle class="dot s1f" cx="133.5" cy="252.6" r="3.5"/>
+<circle class="dot s1f" cx="148.3" cy="252.3" r="3.5"/>
+<circle class="dot s1f" cx="163.2" cy="257.4" r="3.5"/>
+<circle class="dot s1f" cx="178" cy="259.2" r="3.5"/>
+<circle class="dot s1f" cx="192.8" cy="259.9" r="3.5"/>
+<circle class="dot s1f" cx="207.7" cy="255.5" r="3.5"/>
+<circle class="dot s1f" cx="222.5" cy="256.4" r="3.5"/>
+<circle class="dot s1f" cx="237.3" cy="257" r="3.5"/>
+<polyline class="line s2" points="0,193.2 14.8,198.1 29.7,199.1 44.5,194.9 59.3,199.7 74.2,201.2 89,224.4 103.8,220.8 118.7,224.1 133.5,221.6 148.3,222.6 163.2,245.9 178,258.3 192.8,258.1 207.7,259.1 222.5,256.3 237.3,261.3"/>
 <circle class="dot s2f" cx="0" cy="193.2" r="3.5"/>
-<circle class="dot s2f" cx="15.8" cy="198.1" r="3.5"/>
-<circle class="dot s2f" cx="31.6" cy="199.1" r="3.5"/>
-<circle class="dot s2f" cx="47.5" cy="194.9" r="3.5"/>
-<circle class="dot s2f" cx="63.3" cy="199.7" r="3.5"/>
-<circle class="dot s2f" cx="79.1" cy="201.2" r="3.5"/>
-<circle class="dot s2f" cx="94.9" cy="224.4" r="3.5"/>
-<circle class="dot s2f" cx="110.8" cy="220.8" r="3.5"/>
-<circle class="dot s2f" cx="126.6" cy="224.1" r="3.5"/>
-<circle class="dot s2f" cx="142.4" cy="221.6" r="3.5"/>
-<circle class="dot s2f" cx="158.2" cy="222.6" r="3.5"/>
-<circle class="dot s2f" cx="174" cy="245.9" r="3.5"/>
-<circle class="dot s2f" cx="189.9" cy="258.3" r="3.5"/>
-<circle class="dot s2f" cx="205.7" cy="258.1" r="3.5"/>
-<circle class="dot s2f" cx="221.5" cy="259.1" r="3.5"/>
-<circle class="dot s2f" cx="237.3" cy="256.3" r="3.5"/>
-<line class="line s2" x1="245.3" y1="249.4" x2="253.3" y2="249.4"/>
-<text class="primary num" x="258.3" y="253.4">618</text>
-<line class="line s1" x1="245.3" y1="263.4" x2="253.3" y2="263.4"/>
-<text class="primary num" x="258.3" y="267.4">617</text>
+<circle class="dot s2f" cx="14.8" cy="198.1" r="3.5"/>
+<circle class="dot s2f" cx="29.7" cy="199.1" r="3.5"/>
+<circle class="dot s2f" cx="44.5" cy="194.9" r="3.5"/>
+<circle class="dot s2f" cx="59.3" cy="199.7" r="3.5"/>
+<circle class="dot s2f" cx="74.2" cy="201.2" r="3.5"/>
+<circle class="dot s2f" cx="89" cy="224.4" r="3.5"/>
+<circle class="dot s2f" cx="103.8" cy="220.8" r="3.5"/>
+<circle class="dot s2f" cx="118.7" cy="224.1" r="3.5"/>
+<circle class="dot s2f" cx="133.5" cy="221.6" r="3.5"/>
+<circle class="dot s2f" cx="148.3" cy="222.6" r="3.5"/>
+<circle class="dot s2f" cx="163.2" cy="245.9" r="3.5"/>
+<circle class="dot s2f" cx="178" cy="258.3" r="3.5"/>
+<circle class="dot s2f" cx="192.8" cy="258.1" r="3.5"/>
+<circle class="dot s2f" cx="207.7" cy="259.1" r="3.5"/>
+<circle class="dot s2f" cx="222.5" cy="256.3" r="3.5"/>
+<circle class="dot s2f" cx="237.3" cy="261.3" r="3.5"/>
+<line class="line s1" x1="245.3" y1="252.2" x2="253.3" y2="252.2"/>
+<text class="primary num" x="258.3" y="256.2">612</text>
+<line class="line s2" x1="245.3" y1="266.2" x2="253.3" y2="266.2"/>
+<text class="primary num" x="258.3" y="270.2">575</text>
 </g>
 <g transform="translate(355.3 0)">
 <text class="panel primary" x="0" y="82">200k lines</text>
@@ -102,51 +104,53 @@
 <line class="grid" x1="0" y1="154" x2="237.3" y2="154"/>
 <line class="grid" x1="0" y1="96" x2="237.3" y2="96"/>
 <text class="secondary num" x="0" y="346" text-anchor="middle">0</text>
-<text class="secondary num" x="47.5" y="346" text-anchor="middle">3</text>
-<text class="secondary num" x="94.9" y="346" text-anchor="middle">6</text>
-<text class="secondary num" x="142.4" y="346" text-anchor="middle">9</text>
-<text class="secondary num" x="189.9" y="346" text-anchor="middle">12</text>
-<text class="secondary num" x="237.3" y="346" text-anchor="middle">15</text>
+<text class="secondary num" x="44.5" y="346" text-anchor="middle">3</text>
+<text class="secondary num" x="89" y="346" text-anchor="middle">6</text>
+<text class="secondary num" x="133.5" y="346" text-anchor="middle">9</text>
+<text class="secondary num" x="178" y="346" text-anchor="middle">12</text>
+<text class="secondary num" x="237.3" y="346" text-anchor="middle">16</text>
 <line class="ref" x1="0" y1="128.8" x2="237.3" y2="128.8"/>
 <text class="secondary num" x="258.3" y="132.8">1717</text>
-<polyline class="line s1" points="0,231.4 15.8,232.8 31.6,233.1 47.5,231.8 63.3,233.3 79.1,230.8 94.9,237.1 110.8,239.3 126.6,238.2 142.4,237.6 158.2,238 174,263.6 189.9,264.1 205.7,264 221.5,262.7 237.3,264.1"/>
+<polyline class="line s1" points="0,231.4 14.8,232.8 29.7,233.1 44.5,231.8 59.3,233.3 74.2,230.8 89,237.1 103.8,239.3 118.7,238.2 133.5,237.6 148.3,238 163.2,263.6 178,264.1 192.8,264 207.7,262.7 222.5,264.1 237.3,262.2"/>
 <circle class="dot s1f" cx="0" cy="231.4" r="3.5"/>
-<circle class="dot s1f" cx="15.8" cy="232.8" r="3.5"/>
-<circle class="dot s1f" cx="31.6" cy="233.1" r="3.5"/>
-<circle class="dot s1f" cx="47.5" cy="231.8" r="3.5"/>
-<circle class="dot s1f" cx="63.3" cy="233.3" r="3.5"/>
-<circle class="dot s1f" cx="79.1" cy="230.8" r="3.5"/>
-<circle class="dot s1f" cx="94.9" cy="237.1" r="3.5"/>
-<circle class="dot s1f" cx="110.8" cy="239.3" r="3.5"/>
-<circle class="dot s1f" cx="126.6" cy="238.2" r="3.5"/>
-<circle class="dot s1f" cx="142.4" cy="237.6" r="3.5"/>
-<circle class="dot s1f" cx="158.2" cy="238" r="3.5"/>
-<circle class="dot s1f" cx="174" cy="263.6" r="3.5"/>
-<circle class="dot s1f" cx="189.9" cy="264.1" r="3.5"/>
-<circle class="dot s1f" cx="205.7" cy="264" r="3.5"/>
-<circle class="dot s1f" cx="221.5" cy="262.7" r="3.5"/>
-<circle class="dot s1f" cx="237.3" cy="264.1" r="3.5"/>
-<polyline class="line s2" points="0,223.5 15.8,225.9 31.6,224.2 47.5,224.4 63.3,225.1 79.1,227.1 94.9,232.4 110.8,233.8 126.6,234.2 142.4,233.1 158.2,230.8 174,261 189.9,261.8 205.7,263 221.5,261.9 237.3,263.6"/>
+<circle class="dot s1f" cx="14.8" cy="232.8" r="3.5"/>
+<circle class="dot s1f" cx="29.7" cy="233.1" r="3.5"/>
+<circle class="dot s1f" cx="44.5" cy="231.8" r="3.5"/>
+<circle class="dot s1f" cx="59.3" cy="233.3" r="3.5"/>
+<circle class="dot s1f" cx="74.2" cy="230.8" r="3.5"/>
+<circle class="dot s1f" cx="89" cy="237.1" r="3.5"/>
+<circle class="dot s1f" cx="103.8" cy="239.3" r="3.5"/>
+<circle class="dot s1f" cx="118.7" cy="238.2" r="3.5"/>
+<circle class="dot s1f" cx="133.5" cy="237.6" r="3.5"/>
+<circle class="dot s1f" cx="148.3" cy="238" r="3.5"/>
+<circle class="dot s1f" cx="163.2" cy="263.6" r="3.5"/>
+<circle class="dot s1f" cx="178" cy="264.1" r="3.5"/>
+<circle class="dot s1f" cx="192.8" cy="264" r="3.5"/>
+<circle class="dot s1f" cx="207.7" cy="262.7" r="3.5"/>
+<circle class="dot s1f" cx="222.5" cy="264.1" r="3.5"/>
+<circle class="dot s1f" cx="237.3" cy="262.2" r="3.5"/>
+<polyline class="line s2" points="0,223.5 14.8,225.9 29.7,224.2 44.5,224.4 59.3,225.1 74.2,227.1 89,232.4 103.8,233.8 118.7,234.2 133.5,233.1 148.3,230.8 163.2,261 178,261.8 192.8,263 207.7,261.9 222.5,263.6 237.3,262.3"/>
 <circle class="dot s2f" cx="0" cy="223.5" r="3.5"/>
-<circle class="dot s2f" cx="15.8" cy="225.9" r="3.5"/>
-<circle class="dot s2f" cx="31.6" cy="224.2" r="3.5"/>
-<circle class="dot s2f" cx="47.5" cy="224.4" r="3.5"/>
-<circle class="dot s2f" cx="63.3" cy="225.1" r="3.5"/>
-<circle class="dot s2f" cx="79.1" cy="227.1" r="3.5"/>
-<circle class="dot s2f" cx="94.9" cy="232.4" r="3.5"/>
-<circle class="dot s2f" cx="110.8" cy="233.8" r="3.5"/>
-<circle class="dot s2f" cx="126.6" cy="234.2" r="3.5"/>
-<circle class="dot s2f" cx="142.4" cy="233.1" r="3.5"/>
-<circle class="dot s2f" cx="158.2" cy="230.8" r="3.5"/>
-<circle class="dot s2f" cx="174" cy="261" r="3.5"/>
-<circle class="dot s2f" cx="189.9" cy="261.8" r="3.5"/>
-<circle class="dot s2f" cx="205.7" cy="263" r="3.5"/>
-<circle class="dot s2f" cx="221.5" cy="261.9" r="3.5"/>
-<circle class="dot s2f" cx="237.3" cy="263.6" r="3.5"/>
-<line class="line s2" x1="245.3" y1="256.9" x2="253.3" y2="256.9"/>
-<text class="primary num" x="258.3" y="260.9">555</text>
-<line class="line s1" x1="245.3" y1="270.9" x2="253.3" y2="270.9"/>
-<text class="primary num" x="258.3" y="274.9">551</text>
+<circle class="dot s2f" cx="14.8" cy="225.9" r="3.5"/>
+<circle class="dot s2f" cx="29.7" cy="224.2" r="3.5"/>
+<circle class="dot s2f" cx="44.5" cy="224.4" r="3.5"/>
+<circle class="dot s2f" cx="59.3" cy="225.1" r="3.5"/>
+<circle class="dot s2f" cx="74.2" cy="227.1" r="3.5"/>
+<circle class="dot s2f" cx="89" cy="232.4" r="3.5"/>
+<circle class="dot s2f" cx="103.8" cy="233.8" r="3.5"/>
+<circle class="dot s2f" cx="118.7" cy="234.2" r="3.5"/>
+<circle class="dot s2f" cx="133.5" cy="233.1" r="3.5"/>
+<circle class="dot s2f" cx="148.3" cy="230.8" r="3.5"/>
+<circle class="dot s2f" cx="163.2" cy="261" r="3.5"/>
+<circle class="dot s2f" cx="178" cy="261.8" r="3.5"/>
+<circle class="dot s2f" cx="192.8" cy="263" r="3.5"/>
+<circle class="dot s2f" cx="207.7" cy="261.9" r="3.5"/>
+<circle class="dot s2f" cx="222.5" cy="263.6" r="3.5"/>
+<circle class="dot s2f" cx="237.3" cy="262.3" r="3.5"/>
+<line class="line s1" x1="245.3" y1="255.3" x2="253.3" y2="255.3"/>
+<text class="primary num" x="258.3" y="259.3">567</text>
+<line class="line s2" x1="245.3" y1="269.3" x2="253.3" y2="269.3"/>
+<text class="primary num" x="258.3" y="273.3">566</text>
 </g>
 <g transform="translate(662.7 0)">
 <text class="panel primary" x="0" y="82">100k polygons</text>
@@ -156,50 +160,52 @@
 <line class="grid" x1="0" y1="154" x2="237.3" y2="154"/>
 <line class="grid" x1="0" y1="96" x2="237.3" y2="96"/>
 <text class="secondary num" x="0" y="346" text-anchor="middle">0</text>
-<text class="secondary num" x="47.5" y="346" text-anchor="middle">3</text>
-<text class="secondary num" x="94.9" y="346" text-anchor="middle">6</text>
-<text class="secondary num" x="142.4" y="346" text-anchor="middle">9</text>
-<text class="secondary num" x="189.9" y="346" text-anchor="middle">12</text>
-<text class="secondary num" x="237.3" y="346" text-anchor="middle">15</text>
+<text class="secondary num" x="44.5" y="346" text-anchor="middle">3</text>
+<text class="secondary num" x="89" y="346" text-anchor="middle">6</text>
+<text class="secondary num" x="133.5" y="346" text-anchor="middle">9</text>
+<text class="secondary num" x="178" y="346" text-anchor="middle">12</text>
+<text class="secondary num" x="237.3" y="346" text-anchor="middle">16</text>
 <line class="ref" x1="0" y1="116.2" x2="237.3" y2="116.2"/>
 <text class="secondary num" x="258.3" y="120.2">1826</text>
-<polyline class="line s1" points="0,243.2 15.8,243.4 31.6,242.2 47.5,243.6 63.3,244.4 79.1,243 94.9,250 110.8,250.4 126.6,250.4 142.4,250.3 158.2,250.3 174,277.4 189.9,277 205.7,277.7 221.5,275.3 237.3,277"/>
+<polyline class="line s1" points="0,243.2 14.8,243.4 29.7,242.2 44.5,243.6 59.3,244.4 74.2,243 89,250 103.8,250.4 118.7,250.4 133.5,250.3 148.3,250.3 163.2,277.4 178,277 192.8,277.7 207.7,275.3 222.5,277 237.3,276.4"/>
 <circle class="dot s1f" cx="0" cy="243.2" r="3.5"/>
-<circle class="dot s1f" cx="15.8" cy="243.4" r="3.5"/>
-<circle class="dot s1f" cx="31.6" cy="242.2" r="3.5"/>
-<circle class="dot s1f" cx="47.5" cy="243.6" r="3.5"/>
-<circle class="dot s1f" cx="63.3" cy="244.4" r="3.5"/>
-<circle class="dot s1f" cx="79.1" cy="243" r="3.5"/>
-<circle class="dot s1f" cx="94.9" cy="250" r="3.5"/>
-<circle class="dot s1f" cx="110.8" cy="250.4" r="3.5"/>
-<circle class="dot s1f" cx="126.6" cy="250.4" r="3.5"/>
-<circle class="dot s1f" cx="142.4" cy="250.3" r="3.5"/>
-<circle class="dot s1f" cx="158.2" cy="250.3" r="3.5"/>
-<circle class="dot s1f" cx="174" cy="277.4" r="3.5"/>
-<circle class="dot s1f" cx="189.9" cy="277" r="3.5"/>
-<circle class="dot s1f" cx="205.7" cy="277.7" r="3.5"/>
-<circle class="dot s1f" cx="221.5" cy="275.3" r="3.5"/>
-<circle class="dot s1f" cx="237.3" cy="277" r="3.5"/>
-<polyline class="line s2" points="0,240.4 15.8,240.3 31.6,238.3 47.5,239.8 63.3,241 79.1,239 94.9,246.8 110.8,248.4 126.6,248 142.4,249.4 158.2,246.9 174,277 189.9,275.1 205.7,275.6 221.5,273.1 237.3,275.6"/>
+<circle class="dot s1f" cx="14.8" cy="243.4" r="3.5"/>
+<circle class="dot s1f" cx="29.7" cy="242.2" r="3.5"/>
+<circle class="dot s1f" cx="44.5" cy="243.6" r="3.5"/>
+<circle class="dot s1f" cx="59.3" cy="244.4" r="3.5"/>
+<circle class="dot s1f" cx="74.2" cy="243" r="3.5"/>
+<circle class="dot s1f" cx="89" cy="250" r="3.5"/>
+<circle class="dot s1f" cx="103.8" cy="250.4" r="3.5"/>
+<circle class="dot s1f" cx="118.7" cy="250.4" r="3.5"/>
+<circle class="dot s1f" cx="133.5" cy="250.3" r="3.5"/>
+<circle class="dot s1f" cx="148.3" cy="250.3" r="3.5"/>
+<circle class="dot s1f" cx="163.2" cy="277.4" r="3.5"/>
+<circle class="dot s1f" cx="178" cy="277" r="3.5"/>
+<circle class="dot s1f" cx="192.8" cy="277.7" r="3.5"/>
+<circle class="dot s1f" cx="207.7" cy="275.3" r="3.5"/>
+<circle class="dot s1f" cx="222.5" cy="277" r="3.5"/>
+<circle class="dot s1f" cx="237.3" cy="276.4" r="3.5"/>
+<polyline class="line s2" points="0,240.4 14.8,240.3 29.7,238.3 44.5,239.8 59.3,241 74.2,239 89,246.8 103.8,248.4 118.7,248 133.5,249.4 148.3,246.9 163.2,277 178,275.1 192.8,275.6 207.7,273.1 222.5,275.6 237.3,276.1"/>
 <circle class="dot s2f" cx="0" cy="240.4" r="3.5"/>
-<circle class="dot s2f" cx="15.8" cy="240.3" r="3.5"/>
-<circle class="dot s2f" cx="31.6" cy="238.3" r="3.5"/>
-<circle class="dot s2f" cx="47.5" cy="239.8" r="3.5"/>
-<circle class="dot s2f" cx="63.3" cy="241" r="3.5"/>
-<circle class="dot s2f" cx="79.1" cy="239" r="3.5"/>
-<circle class="dot s2f" cx="94.9" cy="246.8" r="3.5"/>
-<circle class="dot s2f" cx="110.8" cy="248.4" r="3.5"/>
-<circle class="dot s2f" cx="126.6" cy="248" r="3.5"/>
-<circle class="dot s2f" cx="142.4" cy="249.4" r="3.5"/>
-<circle class="dot s2f" cx="158.2" cy="246.9" r="3.5"/>
-<circle class="dot s2f" cx="174" cy="277" r="3.5"/>
-<circle class="dot s2f" cx="189.9" cy="275.1" r="3.5"/>
-<circle class="dot s2f" cx="205.7" cy="275.6" r="3.5"/>
-<circle class="dot s2f" cx="221.5" cy="273.1" r="3.5"/>
-<circle class="dot s2f" cx="237.3" cy="275.6" r="3.5"/>
+<circle class="dot s2f" cx="14.8" cy="240.3" r="3.5"/>
+<circle class="dot s2f" cx="29.7" cy="238.3" r="3.5"/>
+<circle class="dot s2f" cx="44.5" cy="239.8" r="3.5"/>
+<circle class="dot s2f" cx="59.3" cy="241" r="3.5"/>
+<circle class="dot s2f" cx="74.2" cy="239" r="3.5"/>
+<circle class="dot s2f" cx="89" cy="246.8" r="3.5"/>
+<circle class="dot s2f" cx="103.8" cy="248.4" r="3.5"/>
+<circle class="dot s2f" cx="118.7" cy="248" r="3.5"/>
+<circle class="dot s2f" cx="133.5" cy="249.4" r="3.5"/>
+<circle class="dot s2f" cx="148.3" cy="246.9" r="3.5"/>
+<circle class="dot s2f" cx="163.2" cy="277" r="3.5"/>
+<circle class="dot s2f" cx="178" cy="275.1" r="3.5"/>
+<circle class="dot s2f" cx="192.8" cy="275.6" r="3.5"/>
+<circle class="dot s2f" cx="207.7" cy="273.1" r="3.5"/>
+<circle class="dot s2f" cx="222.5" cy="275.6" r="3.5"/>
+<circle class="dot s2f" cx="237.3" cy="276.1" r="3.5"/>
 <line class="line s2" x1="245.3" y1="269.3" x2="253.3" y2="269.3"/>
-<text class="primary num" x="258.3" y="273.3">452</text>
+<text class="primary num" x="258.3" y="273.3">447</text>
 <line class="line s1" x1="245.3" y1="283.3" x2="253.3" y2="283.3"/>
-<text class="primary num" x="258.3" y="287.3">440</text>
+<text class="primary num" x="258.3" y="287.3">445</text>
 </g>
 </svg>

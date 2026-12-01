@@ -4,22 +4,22 @@
 Playwright Chromium, AMD Radeon R9 200, D3D11, 1100×900 map, all features in
 view, one layer). Milliseconds, lower is better. A frame is `renderSync()`
 plus a 1-pixel readback of the canvas, so it includes the GPU work. The
-numbers are those of 0.1.0-beta.15, the median of three runs (ol's layer:
+numbers are those of 0.1.0-beta.16, the median of three runs (ol's layer:
 two).
 
 **End to end per layer**
 
 | Data set | | ol WebGLVector | WebGL2 | WebGPU |
 |---|---|---|---|---|
-| 1M points | ready (add layer → rendercomplete) | 847 | **617** | 618 |
-| | frame (pan, no rebuild) | 47.8 | 12.4 | **11.4** |
-| | pick (`forEachFeatureAtPixel`) | 0.00 | 0.09 | 0.08 |
-| 200k lines | ready | 1717 | **551** | 555 |
-| | frame | 359.8 | 15.3 | **14.9** |
+| 1M points | ready (add layer → rendercomplete) | 847 | 612 | **575** |
+| | frame (pan, no rebuild) | 47.8 | 12.3 | **11.3** |
+| | pick (`forEachFeatureAtPixel`) | 0.00 | 0.09 | 0.09 |
+| 200k lines | ready | 1717 | 567 | **566** |
+| | frame | 359.8 | 15.0 | **14.4** |
 | | pick | 0.01 | 0.03 | 0.04 |
-| 100k polygons | ready | 1826 | **440** | 452 |
+| 100k polygons | ready | 1826 | **445** | 447 |
 | | frame | 237.9 | **11.5** | 11.6 |
-| | pick | 0.01 | 0.03 | 0.06 |
+| | pick | 0.01 | 0.03 | 0.07 |
 
 **Per release**
 
@@ -41,7 +41,8 @@ median of three runs:
 | beta.13 | 587 | 603 | 552 | 560 | 434 | 452 | |
 | beta.14 | 625 | 594 | 563 | 570 | 454 | 473 | 10–38 ms later, for a page that keeps moving: the features go into the layer in slices |
 | beta.15 | 617 | 618 | 551 | 555 | 440 | 452 | the build starts when the features are in, not a frame later |
-| beta.0 → beta.15 | −32% | −47% | −34% | −38% | −40% | −40% | |
+| beta.16 | 612 | 575 | 567 | 566 | 445 | 447 | |
+| beta.0 → beta.16 | −32% | −51% | −32% | −37% | −39% | −41% | |
 
 Frame times did not change over the releases (11–13 ms for points and
 polygons, 14–16 ms for lines, on both backends), nor did a pick.
@@ -75,9 +76,10 @@ run each; the heap differs by 0.1 MB between runs.
 | beta.13 | 398 | 233 | 280 | 116 |  |
 | beta.14 | 235 | 235 | 117 | 118 | WebGL2 keeps no copy of buffers over 32 MB |
 | beta.15 | 235 | 235 | 117 | 118 | |
+| beta.16 | 235 | 235 | 117 | 118 | |
 | ol/layer/WebGLVector | 541 | | 430 | | |
 
-- From beta.0 to beta.15 the layer takes 55% less with `ol/Feature` and 72%
+- From beta.0 to beta.16 the layer takes 55% less with `ol/Feature` and 72%
   less with RenderFeatures, on both backends: less than half, and close to a
   quarter, of what ol's own layer takes.
 - Part of every number is ol's vector source, the same in every release:
@@ -133,8 +135,10 @@ What this shows:
 |---|---|---|---|
 | 20 000 (5 900 in view) | frame while panning | 20 | **0.9** |
 | | label layout after a zoom | (in the frame) | 34, over 3 frames |
+| | the same without decluttering | | 32 (77 before beta.16) |
 | 200 000 (59 000 in view) | frame while panning | 168 | **4.8** |
-| | label layout after a zoom | (in the frame) | 280, over 26 frames |
+| | label layout after a zoom | (in the frame) | 190, over 18 frames (238 before beta.16) |
+| | the same without decluttering | | 411 (767 before beta.16) |
 | | worst frame while panning | 330 | 15 |
 
 The Canvas layer lays out and declutters all labels in every frame; GPU
