@@ -21,6 +21,44 @@ two).
 | | frame | 237.9 | **11.5** | 11.6 |
 | | pick | 0.01 | 0.03 | 0.07 |
 
+**On other GPUs**
+
+The same benchmark of 0.1.0-beta.16 on a laptop with two GPUs (`npm run
+bench:machine`, 12 cores, median of three runs; ol's layer one run), next to
+the numbers above. WebGL2 / WebGPU:
+
+| Data set | | AMD Radeon R9 200 | Intel Iris Xe | NVIDIA T550 Laptop GPU |
+|---|---|---|---|---|
+| 1M points | ready | 612 / 575 | 536 / 548 | 660 / 577 |
+| | longest time without a frame | 78 / 170 | 234 / 98 | 230 / 97 |
+| | frame | 12.3 / 11.3 | 88.9 / 24.3 | 20.4 / 20.4 |
+| | frame, ol WebGLVector | 47.8 | 133.1 | 80.6 |
+| 200k lines | ready | 567 / 566 | 535 / 526 | 764 / 481 |
+| | longest time without a frame | 73 / 106 | 86 / 144 | 220 / 98 |
+| | frame | 15.0 / 14.4 | 31.1 / 36.8 | 17.5 / 15.4 |
+| | frame, ol WebGLVector | 359.8 | 407.9 | 474.7 |
+| 100k polygons | ready | 445 / 447 | 474 / 405 | 464 / 378 |
+| | longest time without a frame | 55 / 78 | 92 / 71 | 106 / 73 |
+| | frame | 11.5 / 11.6 | 22.4 / 21.4 | 13.9 / 11.1 |
+| | frame, ol WebGLVector | 237.9 | 278.8 | 291.5 |
+
+- The first render is 380 to 660 ms on all three, but for lines on WebGL2 on
+  the NVIDIA GPU (764 ms). A pick is 0.02 to 0.13 ms everywhere.
+- Frames are what differs. The Intel GPU needs 21 to 37 ms for lines and
+  polygons, and for a million points 89 ms on WebGL2 where WebGPU needs 24.
+- WebGPU is the backend to take on both GPUs of the laptop: as fast or faster
+  a frame but for lines on the Intel GPU (37 against 31 ms), and about 100 ms
+  without a frame for points where WebGL2 has 230.
+- Most of a frame of polygons is their stroke, on every GPU: 10.7 to 18.1 ms
+  with the stroke alone, 2.7 to 10.2 ms with the fill alone. On the Intel GPU
+  the width of a stroke counts too (lines 1 px wide: 24 to 26 ms), on the
+  other two it does not.
+
+The reports: [Intel](../bench/machine-2026-12-02-intel.md) and
+[NVIDIA](../bench/machine-2026-12-03-nvidia-t550-laptop-gpu.md). Their rows
+"map of half the size" say little: at the zoom of the benchmark the data
+fits a map of half the size nearly whole.
+
 **Per release**
 
 ![Time to first render per release: 1M points, 200k lines and 100k polygons on WebGL2 and WebGPU, with ol's WebGLVector layer as a reference](../bench/first-render.svg)
@@ -113,11 +151,10 @@ What this shows:
   nor, on WebGPU, the shaders.
 - **WebGPU and WebGL2 are level** on this GPU since beta.12, for the first
   frame and for the frames after it. On other GPUs they are not: on an Intel
-  Iris Xe a frame of a million points takes 87 ms on WebGL2 and 24 ms on
-  WebGPU, and on an NVIDIA T550 WebGPU draws lines and polygons faster
-  ([bench/beta12-2026-11-26.md](../bench/beta12-2026-11-26.md); for beta.16
-  [Intel](../bench/machine-2026-12-02-intel.md) and
-  [NVIDIA](../bench/machine-2026-12-03-nvidia-t550-laptop-gpu.md)).
+  Iris Xe a frame of a million points takes 89 ms on WebGL2 and 24 ms on
+  WebGPU, and on an NVIDIA T550 WebGPU draws lines and polygons faster (the
+  table of other GPUs above; for beta.12
+  [bench/beta12-2026-11-26.md](../bench/beta12-2026-11-26.md)).
 - **Picking** costs about 0.1 ms or less, like ol's GPU readback, but works
   on WebGPU and is correct in the two cases where ol's is not. The first
   pick after a rebuild is slower (a few ms, up to about 50 ms for 1M
