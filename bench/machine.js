@@ -5,6 +5,8 @@
 //
 // Usage: npm run bench:machine -- [--runs=3] [--quick (one run, no ol layer)]
 //        [--channel=chrome] [--headed] [--browser-args=--use-angle=gl,…]
+// On a laptop with two GPUs Chromium takes the integrated one, for WebGL and
+// WebGPU alike; --browser-args=--force_high_performance_gpu takes the other.
 // Takes 15 to 30 minutes. Close what else uses the GPU, and on a laptop plug
 // it in: on battery the GPU is slowed down.
 import {spawnSync} from 'node:child_process';

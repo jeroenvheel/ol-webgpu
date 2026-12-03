@@ -115,7 +115,9 @@ What this shows:
   frame and for the frames after it. On other GPUs they are not: on an Intel
   Iris Xe a frame of a million points takes 87 ms on WebGL2 and 24 ms on
   WebGPU, and on an NVIDIA T550 WebGPU draws lines and polygons faster
-  ([bench/beta12-2026-11-26.md](../bench/beta12-2026-11-26.md)).
+  ([bench/beta12-2026-11-26.md](../bench/beta12-2026-11-26.md); for beta.16
+  [Intel](../bench/machine-2026-12-02-intel.md) and
+  [NVIDIA](../bench/machine-2026-12-03-nvidia-t550-laptop-gpu.md)).
 - **Picking** costs about 0.1 ms or less, like ol's GPU readback, but works
   on WebGPU and is correct in the two cases where ol's is not. The first
   pick after a rebuild is slower (a few ms, up to about 50 ms for 1M

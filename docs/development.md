@@ -18,6 +18,7 @@ npm run test:memory           # leak checks: repeats what a layer does and count
 npm run test:memory -- --big  # one big layer step by step, from ol/Feature and from RenderFeatures
 npm run bench                 # benchmark, see bench/run.js for options
 npm run bench:machine         # all the numbers of one machine in one go, written to bench/machine-<date>-<gpu>.md
+npm run bench:machine -- --browser-args=--force_high_performance_gpu  # the same on the discrete GPU of a laptop with two
 node bench/gpu-matrix.js      # the benchmark of one data set in several browser setups (ANGLE backends, installed Chrome)
 npm run build                 # dist/ (ES module + worker + wasm + .d.ts)
 npm run test:dist             # production app build against dist/, checked in Chromium
