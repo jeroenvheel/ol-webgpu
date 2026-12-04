@@ -8,7 +8,7 @@
 //
 // Usage: npm run test:memory -- [--layers=webgl2,webgpu] [--cycles=12]
 //        [--features=feature,render] [--only=scenario,scenario] [--channel=msedge|chrome]
-//        npm run test:memory -- --big [--layers=...] [--features=...]
+//        npm run test:memory -- --big [--layers=...] [--features=...] [--simplify=false] [--keep=true|false]
 // --big measures one big layer step by step instead (300k points, 200k lines,
 // 50k polygons): the features alone, the drawn layer, rebuilds, and what is
 // left after disposing, with each kind of feature side by side.
@@ -168,7 +168,7 @@ async function openPage(layer, kind) {
     }
   });
   await page.addInitScript(counters);
-  await page.goto(`${base}memory.html?layer=${layer}&features=${kind}`, {waitUntil: 'networkidle'});
+  await page.goto(`${base}memory.html?layer=${layer}&features=${kind}${args.simplify ? '&simplify=' + args.simplify : ''}${args.keep ? '&keep=' + args.keep : ''}`, {waitUntil: 'networkidle'});
   await page.waitForFunction(() => window.__memory);
 
   const measure = async () => ({

@@ -8,7 +8,7 @@
  */
 import {type Core, defaultWasmUrl, loadCore} from '../wasm/core.js';
 import {runBuild} from './build.js';
-import type {BuildRequest, BuildResponse, IndexMessage, InitMessage, ReadyMessage} from './protocol.js';
+import type {BuildRequest, BuildResponse, IndexMessage, InitMessage, LodMessage, ReadyMessage} from './protocol.js';
 
 export interface WorkerOptions {
   /** Override the wasm URL (e.g. when serving assets from a CDN). */
@@ -51,6 +51,8 @@ interface Slot {
   pending: Map<number, Pending>;
   /** Bytes of instructions of the builds it has. */
   bytes: number;
+  /** Who gets the lines with fewer vertices of a build (`LodMessage`), until the last of them came. */
+  lods: Map<number, (message: LodMessage) => void>;
   /** Stops a worker that was added for a busy moment, when it has had nothing to do for a while. */
   idle: ReturnType<typeof setTimeout> | null;
 }
@@ -110,10 +112,10 @@ export class WorkerClient {
       this.fail(String(e));
       return null;
     }
-    const slot: Slot = {worker, pending: new Map(), bytes: 0, idle: null};
+    const slot: Slot = {worker, pending: new Map(), bytes: 0, lods: new Map(), idle: null};
     this.slots.push(slot);
     this.mostWorkers = Math.max(this.mostWorkers, this.slots.length);
-    worker.addEventListener('message', (e: MessageEvent<ReadyMessage | BuildResponse | IndexMessage>) => {
+    worker.addEventListener('message', (e: MessageEvent<ReadyMessage | BuildResponse | IndexMessage | LodMessage>) => {
       const data = e.data;
       if (data.type === 'ready') {
         if (data.error) {
@@ -141,6 +143,13 @@ export class WorkerClient {
           pending.onIndex?.(data.index, data.time);
           this.rest(slot);
         }
+      } else if (data.type === 'lod') {
+        const listener = slot.lods.get(data.id);
+        if (data.last) {
+          slot.lods.delete(data.id);
+          this.rest(slot);
+        }
+        listener?.(data);
       }
     });
     // the script did not load (404, CSP, a bundler that left it out) or threw outside a build
@@ -155,13 +164,13 @@ export class WorkerClient {
 
   /** A worker has nothing to do: an extra one is stopped after a while. */
   private rest(slot: Slot) {
-    if (slot.pending.size || slot === this.slots[0] || slot.idle !== null) {
+    if (slot.pending.size || slot.lods.size || slot === this.slots[0] || slot.idle !== null) {
       return;
     }
     slot.idle = setTimeout(() => {
       slot.idle = null;
       const at = this.slots.indexOf(slot);
-      if (at > 0 && !slot.pending.size) {
+      if (at > 0 && !slot.pending.size && !slot.lods.size) {
         this.slots.splice(at, 1);
         slot.worker.terminate();
       }
@@ -217,6 +226,10 @@ export class WorkerClient {
       p.reject(error); // nothing happens when its buffers were in already
       p.onIndex?.(null, 0);
     });
+    for (const slot of slots) {
+      slot.lods.forEach((listener, id) => listener(noLods(id)));
+      slot.lods.clear();
+    }
   }
 
   /**
@@ -224,8 +237,16 @@ export class WorkerClient {
    *     `indexFollows`: the buffers do not wait for the index then. With null
    *     when the index will not come (it could not be built, or the worker
    *     failed after the buffers).
+   * @param onLod with `request.lods`: called with the lines with fewer
+   *     vertices, one resolution at a time, after the buffers and the index.
+   *     The last call has `last` (and no lines); it also comes when there
+   *     are none, as on the main thread.
    */
-  build(request: Omit<BuildRequest, 'type' | 'id'>, onIndex?: (index: Float32Array | null, time: number) => void): Promise<BuildResponse> {
+  build(
+    request: Omit<BuildRequest, 'type' | 'id'>,
+    onIndex?: (index: Float32Array | null, time: number) => void,
+    onLod?: (message: LodMessage) => void,
+  ): Promise<BuildResponse> {
     const id = this.nextId++;
     const message: BuildRequest = {...request, type: 'build', id};
     // the worker with the least to do; another one when that is a lot and there may be more
@@ -234,6 +255,9 @@ export class WorkerClient {
       slot = this.addWorker();
     }
     if (!slot) {
+      if (request.lods) {
+        onLod?.(noLods(id));
+      }
       return this.local!.then(
         (core) =>
           new Promise((resolve, reject) => {
@@ -254,9 +278,17 @@ export class WorkerClient {
     target.bytes += bytes;
     return new Promise((resolve, reject) => {
       target.pending.set(id, {resolve, reject, bytes, onIndex});
+      if (request.lods && onLod) {
+        target.lods.set(id, onLod);
+      }
       target.worker.postMessage(message, transfer);
     });
   }
+}
+
+/** The last `LodMessage` of a build, for one that gets no lines with fewer vertices. */
+function noLods(id: number): LodMessage {
+  return {type: 'lod', id, resolution: 0, lines: null, starts: null, last: true, time: 0};
 }
 
 function settle(pending: Pending, response: BuildResponse) {

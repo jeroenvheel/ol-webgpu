@@ -181,6 +181,21 @@ extent and not 5 units outside it, also in a view that is turned and in one
 that moved and zoomed; outside nothing is hit; a layer that loses its
 extent is drawn whole, and is cut off again when it gets one.
 
+**Strokes with fewer vertices.** `test/rendering/simplify.ts` has 900
+rings and two lines of 32 800 segments together, and checks 13 things on
+both backends: without `simplify` every vertex is drawn; with it the layer
+gets lines with fewer than half the segments after its build, all together
+not more than the lines themselves; the view of the build is drawn with
+them and looks as with every vertex (less than 1% of the pixels differ
+clearly), and the features are hit where they are; a view 16 times finer is
+drawn with every vertex, pixel for pixel; a view 4 times coarser with the
+ones for it, without a build; after a change of the features they are made
+again; with a `z-index` they are drawn number by number; strokes with a
+dash and layers of few segments keep every vertex.
+`test/unit/simplify.test.ts` checks what the core leaves out, which
+resolutions get lines, and that they reach the layer also when the worker
+fails.
+
 **Big layers and the page.** `test/rendering/slices.ts`: a change in a big
 layer is built in slices, a change that comes during the slices is built
 too, and a `renderOrder` is sorted in slices, with only what changed sorted

@@ -4,8 +4,8 @@
  * hit index, with the Rust/WASM core (JS fallback if wasm cannot load).
  */
 import {type Core, LARGE_MEMORY_BYTES, compileWasm, loadCore} from '../wasm/core.js';
-import {type KeptInstructions, responseTransferables, runBuild, runIndex} from './build.js';
-import type {BuildRequest, IndexMessage, InitMessage, ReadyMessage} from './protocol.js';
+import {type KeptInstructions, lodMessages, responseTransferables, runBuild, runIndex} from './build.js';
+import type {BuildRequest, BuildResponse, IndexMessage, InitMessage, LodMessage, ReadyMessage} from './protocol.js';
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -50,6 +50,36 @@ function recycleWhenIdle() {
   }, IDLE);
 }
 
+/**
+ * The lines of a build with fewer vertices (see `lodMessages`), one
+ * resolution at a time: builds that were asked meanwhile go first.
+ * @param instances the floats of the line buffers of the build, counted before they left
+ */
+async function sendLods(req: BuildRequest, response: BuildResponse, lines: Float32Array | null | undefined, builder: Core | null, instances: number) {
+  if (!req.lods) {
+    return;
+  }
+  const done: LodMessage = {type: 'lod', id: req.id, resolution: 0, lines: null, starts: null, last: true, time: 0};
+  if (!builder || !lines || !instances || response.error) {
+    self.postMessage(done);
+    return;
+  }
+  // a segment is an instance of 11 numbers and the custom ones
+  const full = instances / (11 + req.customSize);
+  try {
+    for (const message of lodMessages(req, lines, full, builder)) {
+      const l = message.lines;
+      self.postMessage(message, l ? [l.indices.buffer as ArrayBuffer, l.vertices.buffer as ArrayBuffer, l.instances.buffer as ArrayBuffer] : []);
+      if (!message.last) {
+        await new Promise((resolve) => setTimeout(resolve));
+      }
+    }
+  } catch {
+    // the layer draws the lines as they are
+    self.postMessage(done);
+  }
+}
+
 self.onmessage = async (event: MessageEvent<BuildRequest | InitMessage>) => {
   const req = event.data;
   if (req.type === 'init') {
@@ -61,6 +91,7 @@ self.onmessage = async (event: MessageEvent<BuildRequest | InitMessage>) => {
   const kept: Partial<KeptInstructions> = {};
   const builder = core;
   const response = runBuild(req, builder, kept);
+  const segments = response.lines ? response.lines.instances.length : 0;
   if (response.indexFollows && !response.error) {
     self.postMessage(response, responseTransferables(response));
     const {index, time} = runIndex(req, kept as KeptInstructions, builder!);
@@ -75,6 +106,8 @@ self.onmessage = async (event: MessageEvent<BuildRequest | InitMessage>) => {
     }
     recycleWhenIdle();
     self.postMessage({type: 'index', id: req.id, index, time} satisfies IndexMessage, index ? [index.buffer as ArrayBuffer] : []);
+    await sendLods(req, response, kept.lines, index ? builder : null, segments);
+    recycleWhenIdle();
     return;
   }
   response.indexFollows = false;
@@ -89,4 +122,6 @@ self.onmessage = async (event: MessageEvent<BuildRequest | InitMessage>) => {
   }
   recycleWhenIdle();
   self.postMessage(response, responseTransferables(response));
+  await sendLods(req, response, kept.lines, builder, segments);
+  recycleWhenIdle();
 };

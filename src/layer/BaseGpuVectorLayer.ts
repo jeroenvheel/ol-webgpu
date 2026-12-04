@@ -42,6 +42,17 @@ export interface GpuVectorLayerOptions<S extends VectorSource = VectorSource> ex
    */
   keepBuffers?: boolean;
   /**
+   * Draw strokes with fewer vertices in views in which the ones left out do
+   * not show: a vertex less than half a pixel from the line without it, as
+   * ol's Canvas layers leave out. A frame of many lines or outlines costs
+   * less by it; the lines with fewer vertices are made in the worker after
+   * the layer is drawn, for layers of 20 000 segments and more, and take up
+   * to as much memory on the GPU again as the lines themselves. Not for
+   * strokes with a dash or a pattern. False draws every vertex in every
+   * view, as ol's WebGL layers do. Default true.
+   */
+  simplify?: boolean;
+  /**
    * The order of the features: a function that compares two features, as
    * `renderOrder` of ol's Canvas vector layer. Features that come first are
    * drawn first, so below the others of their kind (fills, strokes or
@@ -100,6 +111,7 @@ export default abstract class BaseGpuVectorLayer<S extends VectorSource = Vector
       antialias,
       smoothFill,
       keepBuffers,
+      simplify,
       renderOrder,
       text,
       declutter,
@@ -153,6 +165,7 @@ export default abstract class BaseGpuVectorLayer<S extends VectorSource = Vector
       antialias: this.gpuOptions.antialias,
       smoothFill: this.gpuOptions.smoothFill,
       keepBuffers: this.gpuOptions.keepBuffers,
+      simplify: this.gpuOptions.simplify,
       renderOrder: this.renderOrder,
       text: this.gpuOptions.text,
       declutter: this.gpuOptions.declutter,

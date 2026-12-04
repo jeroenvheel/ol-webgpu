@@ -19,6 +19,19 @@ interface CoreExports {
     t4: number,
     t5: number,
   ): void;
+  olgpu_simplify_lines(
+    ptr: number,
+    len: number,
+    custom: number,
+    t0: number,
+    t1: number,
+    t2: number,
+    t3: number,
+    t4: number,
+    t5: number,
+    toleranceSq: number,
+  ): number;
+  olgpu_build_simplified(custom: number, t0: number, t1: number, t2: number, t3: number, t4: number, t5: number): void;
   olgpu_build_polygons(ptr: number, len: number, custom: number): void;
   olgpu_out_ptr(kind: number): number;
   olgpu_out_len(kind: number): number;
@@ -189,6 +202,36 @@ export class Core {
     return this.readOutputs();
   }
 
+  /**
+   * The buffers of the lines with the vertices left out that do not show
+   * at a resolution (see `simplify_lines` of the core).
+   * @param toleranceSq the squared distance, in the units `toWorld` gives, a vertex left out may be from the line
+   * @param worthUpTo the most segments the result is worth buffers with
+   * @param starts where the features of each `z-index` start, in segments of `instructions`
+   * @return the number of segments left; without buffers when those are more than `worthUpTo`
+   */
+  simplifiedLines(
+    instructions: Float32Array,
+    customSize: number,
+    toWorld: Transform,
+    toleranceSq: number,
+    worthUpTo: number,
+    starts: Uint32Array | null = null,
+  ): {segments: number; set: GeneratedBuffers | null; starts: Uint32Array | null} {
+    const ex = this.ex;
+    const t = toWorld;
+    return this.withInput(instructions, (p, l) => {
+      const segments = ex.olgpu_simplify_lines(p, l, customSize, t[0], t[1], t[2], t[3], t[4], t[5], toleranceSq);
+      if (!(segments <= worthUpTo)) {
+        ex.olgpu_out_reset();
+        return {segments, set: null, starts: null};
+      }
+      const mapped = starts && mapLineStarts(instructions, new Float32Array(ex.memory.buffer, ex.olgpu_out_ptr(5), ex.olgpu_out_len(5)), customSize, starts);
+      ex.olgpu_build_simplified(customSize, t[0], t[1], t[2], t[3], t[4], t[5]);
+      return {segments, set: this.readOutputs(), starts: mapped};
+    });
+  }
+
   buildPolygons(instructions: Float32Array, customSize: number): GeneratedBuffers {
     this.withInput(instructions, (p, l) => this.ex.olgpu_build_polygons(p, l, customSize));
     return this.readOutputs();
@@ -271,6 +314,35 @@ export class Core {
     }
     return hits;
   }
+}
+
+/**
+ * Positions in the segments of lines, in the segments of the same lines
+ * with fewer vertices: `starts` are where lines start (the features of a
+ * `z-index`, see render/levels.ts), counted in segments of `original`.
+ */
+export function mapLineStarts(original: Float32Array, simplified: Float32Array, customSize: number, starts: Uint32Array): Uint32Array {
+  const out = new Uint32Array(starts.length);
+  let o = 0;
+  let s = 0;
+  let before = 0;
+  let after = 0;
+  let k = 0;
+  while (o + customSize < original.length && s + customSize < simplified.length) {
+    while (k < starts.length && starts[k] <= before) {
+      out[k++] = after;
+    }
+    const had = original[o + customSize];
+    const has = simplified[s + customSize];
+    before += Math.max(0, had - 1);
+    after += Math.max(0, has - 1);
+    o += customSize + 1 + had * 3;
+    s += customSize + 1 + has * 3;
+  }
+  while (k < starts.length) {
+    out[k++] = after;
+  }
+  return out;
 }
 
 /**

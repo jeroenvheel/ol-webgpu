@@ -1,6 +1,6 @@
 // Runs examples/bench.html in Playwright Chromium and stores the results.
 // Usage: npm run bench -- [--points=N] [--lines=N] [--polygons=N] [--layers=ol,webgl2,webgpu]
-//        [--style=full|fill|stroke|simple] [--strokeWidth=1 (all strokes that wide)] [--scale=0.5 (a smaller map)]
+//        [--style=full|fill|stroke|simple] [--strokeWidth=1 (all strokes that wide)] [--simplify=false (every vertex in every view)] [--scale=0.5 (a smaller map)]
 //        [--smooth (smoothFill, for --style=fill)] [--timeout=minutes] [--channel=msedge] [--headed]
 //        [--browser-args=--use-angle=gl,--other-flag (more flags for the browser, after those of test/browser.js)]
 import {writeFileSync} from 'node:fs';
@@ -45,7 +45,7 @@ page.on('crash', () => (died = 'page crashed (out of memory?)'));
 page.on('close', () => (died ??= 'page closed'));
 
 const query = new URLSearchParams();
-for (const k of ['points', 'lines', 'polygons', 'layers', 'style', 'smooth', 'strokeWidth', 'scale']) {
+for (const k of ['points', 'lines', 'polygons', 'layers', 'style', 'smooth', 'strokeWidth', 'scale', 'simplify']) {
   if (args[k]) {
     query.set(k, args[k]);
   }

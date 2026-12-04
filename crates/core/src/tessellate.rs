@@ -182,6 +182,139 @@ pub fn build_lines(instructions: &[f32], custom_size: usize, to_world: &Transfor
     }
 }
 
+#[inline(always)]
+fn squared_distance(a: (f64, f64), b: (f64, f64)) -> f64 {
+    (a.0 - b.0) * (a.0 - b.0) + (a.1 - b.1) * (a.1 - b.1)
+}
+
+/// The squared distance of `p` to the segment from `a` to `b`.
+#[inline(always)]
+fn squared_segment_distance(p: (f64, f64), a: (f64, f64), b: (f64, f64)) -> f64 {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let length = dx * dx + dy * dy;
+    if length == 0.0 {
+        return squared_distance(p, a);
+    }
+    let t = (((p.0 - a.0) * dx + (p.1 - a.1) * dy) / length).clamp(0.0, 1.0);
+    squared_distance(p, (a.0 + t * dx, a.1 + t * dy))
+}
+
+/// Scratch memory of `simplify_lines`, kept from line to line.
+#[derive(Default)]
+struct Simplifier {
+    world: Vec<(f64, f64)>,
+    keep: Vec<bool>,
+    stack: Vec<(usize, usize)>,
+}
+
+impl Simplifier {
+    /// Douglas-Peucker between two vertices that are kept: marks the vertices
+    /// in between that are further than the tolerance from the line so far.
+    fn between(&mut self, first: usize, last: usize, tolerance_sq: f64) {
+        self.stack.clear();
+        self.stack.push((first, last));
+        while let Some((first, last)) = self.stack.pop() {
+            let (a, b) = (self.world[first], self.world[last]);
+            let (mut far, mut most) = (first, 0.0f64);
+            for i in first + 1..last {
+                let d = squared_segment_distance(self.world[i], a, b);
+                if d > most {
+                    most = d;
+                    far = i;
+                }
+            }
+            if most > tolerance_sq {
+                self.keep[far] = true;
+                if far - first > 1 {
+                    self.stack.push((first, far));
+                }
+                if last - far > 1 {
+                    self.stack.push((far, last));
+                }
+            }
+        }
+    }
+}
+
+/// The line instructions with fewer vertices, for drawing at a resolution at
+/// which the vertices left out do not show: no vertex of a line is further
+/// than the tolerance from the line that is left (Douglas-Peucker, as ol's
+/// Canvas renderer simplifies). The first and the last vertex of a line stay.
+/// A ring (a line that ends where it starts) keeps three corners at least,
+/// so a polygon smaller than the tolerance is still drawn as something with
+/// a stroke around it.
+///
+/// `to_world` is the inverse of the transform used to create the
+/// instructions, and `tolerance_sq` the squared tolerance in its units: the
+/// instructions are scaled differently along x and y.
+/// Returns the number of segments of the lines written to `out`.
+pub fn simplify_lines(instructions: &[f32], custom_size: usize, to_world: &Transform, tolerance_sq: f64, out: &mut Vec<f32>) -> usize {
+    const PER_VERTEX: usize = LINE_VERTEX_SIZE;
+    out.clear();
+    let mut s = Simplifier::default();
+    let mut segments = 0usize;
+    for line in instructions::lines(instructions, custom_size) {
+        let v = line.vertices;
+        let n = v.len() / PER_VERTEX;
+        out.extend_from_slice(line.custom);
+        if n <= 2 {
+            out.push(n as f32);
+            out.extend_from_slice(v);
+            segments += n.saturating_sub(1);
+            continue;
+        }
+        s.world.clear();
+        s.world.extend(v.chunks_exact(PER_VERTEX).map(|c| apply(to_world, c[0] as f64, c[1] as f64)));
+        s.keep.clear();
+        s.keep.resize(n, false);
+        s.keep[0] = true;
+        s.keep[n - 1] = true;
+        let last = (n - 1) * PER_VERTEX;
+        if n >= 4 && v[0] == v[last] && v[1] == v[last + 1] {
+            // a ring: from its start to the vertex furthest from it, and back
+            let (mut far, mut most) = (0usize, 0.0f64);
+            for i in 1..n - 1 {
+                let d = squared_distance(s.world[i], s.world[0]);
+                if d > most {
+                    most = d;
+                    far = i;
+                }
+            }
+            if far > 0 {
+                s.keep[far] = true;
+                s.between(0, far, tolerance_sq);
+                s.between(far, n - 1, tolerance_sq);
+                if s.keep.iter().filter(|k| **k).count() == 3 {
+                    // there and back is a line: the vertex furthest from it makes it a triangle
+                    let (a, b) = (s.world[0], s.world[far]);
+                    let (mut third, mut most) = (0usize, 0.0f64);
+                    for i in 1..n - 1 {
+                        let d = squared_segment_distance(s.world[i], a, b);
+                        if d > most {
+                            most = d;
+                            third = i;
+                        }
+                    }
+                    if third > 0 {
+                        s.keep[third] = true;
+                    }
+                }
+            }
+        } else {
+            s.between(0, n - 1, tolerance_sq);
+        }
+        let kept = s.keep.iter().filter(|k| **k).count();
+        out.push(kept as f32);
+        for (i, vertex) in v.chunks_exact(PER_VERTEX).enumerate() {
+            if s.keep[i] {
+                out.extend_from_slice(vertex);
+            }
+        }
+        segments += kept - 1;
+    }
+    segments
+}
+
 /// Polygon triangles, see `writePolygonTrianglesToBuffers`.
 /// Vertex layout: `x, y, custom...`; indices are u32.
 pub fn build_polygons(
@@ -277,6 +410,64 @@ mod tests {
         for s in out.instances.chunks_exact(stride) {
             assert!(s[6] > 0.0 && s[7] > 0.0);
         }
+    }
+
+    #[test]
+    fn simplify_leaves_out_what_is_within_the_tolerance() {
+        // custom 7; (0,0) (5,0.1) (10,0) (10,10): the second vertex is 0.1 off the line
+        let instr = [7.0, 4.0, 0.0, 0.0, 1.0, 5.0, 0.1, 2.0, 10.0, 0.0, 3.0, 10.0, 10.0, 4.0];
+        let mut out = Vec::new();
+        assert_eq!(simplify_lines(&instr, 1, &IDENTITY, 0.25, &mut out), 2);
+        assert_eq!(out, vec![7.0, 3.0, 0.0, 0.0, 1.0, 10.0, 0.0, 3.0, 10.0, 10.0, 4.0]);
+        // with a smaller tolerance it stays, and a line of two vertices is copied
+        assert_eq!(simplify_lines(&instr, 1, &IDENTITY, 0.001, &mut out), 3);
+        assert_eq!(out, instr);
+        let two = [1.0, 2.0, 2.0, 0.0, 0.0, 0.0, 0.1, 0.0, 0.0];
+        assert_eq!(simplify_lines(&two, 2, &IDENTITY, 100.0, &mut out), 1);
+        assert_eq!(out, two);
+    }
+
+    #[test]
+    fn simplify_measures_in_world_units() {
+        // the instructions are 10 times smaller along y than the world is
+        let to_world: Transform = [1.0, 0.0, 0.0, 10.0, 0.0, 0.0];
+        let instr = [3.0, 0.0, 0.0, 0.0, 5.0, 0.1, 0.0, 10.0, 0.0, 0.0];
+        let mut out = Vec::new();
+        // 0.1 is 1 in the world: kept with a tolerance of 0.5, left out with 2
+        assert_eq!(simplify_lines(&instr, 0, &to_world, 0.25, &mut out), 2);
+        assert_eq!(simplify_lines(&instr, 0, &to_world, 4.0, &mut out), 1);
+    }
+
+    #[test]
+    fn simplify_keeps_a_small_ring_as_a_triangle() {
+        // a square of 0.2 with a vertex on one side, and a tolerance of 10
+        let instr = [
+            6.0, 0.0, 0.0, 0.0, 0.1, 0.0, 0.0, 0.2, 0.0, 0.0, 0.2, 0.2, 0.0, 0.0, 0.2, 0.0, 0.0, 0.0, 0.0,
+        ];
+        let mut out = Vec::new();
+        assert_eq!(simplify_lines(&instr, 0, &IDENTITY, 100.0, &mut out), 3);
+        assert_eq!(out[0], 4.0);
+        // it still ends where it starts
+        assert_eq!((out[1], out[2]), (out[10], out[11]));
+        // the corner opposite the start, and one beside it
+        assert_eq!((out[7], out[8]), (0.2, 0.2));
+        let mut buffers = Buffers::default();
+        build_lines(&out, 0, &IDENTITY, &mut buffers);
+        assert_eq!(buffers.instances.len(), 3 * LINE_SEGMENT_BASE_SIZE);
+        // a ring of one place stays one place
+        let dot = [4.0, 1.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0, 0.0];
+        assert_eq!(simplify_lines(&dot, 0, &IDENTITY, 1.0, &mut out), 1);
+    }
+
+    #[test]
+    fn simplify_stops_at_malformed_input() {
+        let mut out = Vec::new();
+        // an empty line, then one that says it has more vertices than there are
+        assert_eq!(simplify_lines(&[0.0, 1000.0, 1.0], 0, &IDENTITY, 1.0, &mut out), 0);
+        assert_eq!(out, vec![0.0]);
+        // a vertex that is not a number is left out, the ends stay
+        let nan = [3.0, 0.0, 0.0, 0.0, f32::NAN, 5.0, 0.0, 10.0, 0.0, 0.0];
+        assert_eq!(simplify_lines(&nan, 0, &IDENTITY, 1.0, &mut out), 1);
     }
 
     #[test]

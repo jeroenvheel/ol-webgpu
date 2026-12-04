@@ -49,7 +49,7 @@ import {type Surface, type SurfaceSpec, acquireSurface, releaseSurface, surfaceS
 import {UniformState, makeProjectionTransform, worldOf} from '../render/uniforms.js';
 import {type Core, LARGE_MEMORY_BYTES, loadCore} from '../wasm/core.js';
 import {WorkerClient, WorkerFailedError, type WorkerOptions} from '../worker/client.js';
-import type {BufferSet, BuildResponse} from '../worker/protocol.js';
+import type {BufferSet, BuildResponse, LodMessage} from '../worker/protocol.js';
 
 export interface GpuVectorRendererOptions extends WorkerOptions {
   style: FlatStyleLike;
@@ -83,6 +83,8 @@ export interface GpuVectorRendererOptions extends WorkerOptions {
    * WebGPU never keeps them.
    */
   keepBuffers?: boolean;
+  /** Strokes with fewer vertices where the ones left out do not show (see `StrokeLod`); default true. */
+  simplify?: boolean;
   /**
    * The order of the features of the layer: a function that compares two
    * features, as for ol's Canvas vector layer. Features that come first are
@@ -120,11 +122,26 @@ export interface UploadedSet<B> {
   gpu: B;
 }
 
+/**
+ * The lines of a build with fewer vertices, drawn in views of `resolution`
+ * and coarser, up to the next one there is: no vertex left out is further
+ * than half a pixel from the line at that resolution (see `lodMessages`).
+ */
+export interface StrokeLod<B> {
+  resolution: number;
+  segments: number;
+  set: UploadedSet<B>;
+  /** `Uploaded.levels` with the parts of these lines (null: drawn as a whole). */
+  levels: DrawLevel[] | null;
+}
+
 export interface Uploaded<B> {
   polygons: UploadedSet<B> | null;
   /** The rings of the polygons as lines, for the soft edge of fills (`smoothFill`). */
   edges: UploadedSet<B> | null;
   lines: UploadedSet<B> | null;
+  /** The lines with fewer vertices, by rising resolution. They come in after the build, one by one. */
+  strokeLods: StrokeLod<B>[];
   points: UploadedSet<B> | null;
   invertVerticesTransform: Transform;
   /** Text instructions set in ol's text worker (null: no text to draw). */
@@ -161,6 +178,45 @@ const INSTRUCTION_SLICE = 6;
 const MAX_BUILD_RETRIES = 3;
 
 let mainThreadCore: Promise<Core> | null = null;
+
+/** Whether a flat style (a style, a list of them or a list of rules) has a property that `test` matches. */
+function styleHas(style: unknown, test: RegExp): boolean {
+  if (Array.isArray(style)) {
+    return style.some((s) => styleHas(s, test));
+  }
+  if (!style || typeof style !== 'object') {
+    return false;
+  }
+  const s = style as Record<string, unknown>;
+  return Object.keys(s).some((key) => test.test(key)) || ('style' in s && styleHas(s.style, test));
+}
+
+/**
+ * The parts of lines with fewer vertices per `z-index`: the levels of the
+ * build, with the range of the stroke of each where its lines start in them.
+ * @param starts where the features of each number start, in segments of the lines as they are
+ * @param mapped the same in segments of the lines with fewer vertices
+ */
+function lodLevels(levels: DrawLevel[], starts: Uint32Array, mapped: Uint32Array): DrawLevel[] | null {
+  const out: DrawLevel[] = [];
+  for (const level of levels) {
+    let stroke: Range | null = null;
+    if (level.stroke) {
+      const [first, count] = level.stroke;
+      // the number that starts there and has that many (ranges before it may be empty)
+      let l = 0;
+      while (l + 1 < starts.length && !(starts[l] === first && starts[l + 1] - first === count)) {
+        l++;
+      }
+      if (l + 1 >= starts.length || l + 1 >= mapped.length) {
+        return null;
+      }
+      stroke = mapped[l + 1] > mapped[l] ? [mapped[l], mapped[l + 1] - mapped[l]] : null;
+    }
+    out.push({...level, stroke});
+  }
+  return out;
+}
 
 /**
  * Canvas group keys of a frame's layers (computed once per frame, for all
@@ -250,6 +306,19 @@ export default abstract class BaseGpuVectorRenderer<B, S extends Surface = Surfa
   protected readonly preserveDrawingBuffer: boolean;
   protected readonly antialias: boolean;
   private readonly smoothFill: boolean;
+  private readonly simplify: boolean;
+  /** The style has a dash or a pattern along its strokes: those run on with every vertex, so none is left out. */
+  private dashed = false;
+  /** The lines with fewer vertices of the buffers that are drawn are still coming in (for tests and benchmarks). */
+  lodsPending = false;
+  /** The lines with fewer vertices there are: the resolution each is drawn from and its segments (for tests and benchmarks). */
+  get strokeLods(): Array<{resolution: number; segments: number}> {
+    return (this.buffers?.strokeLods ?? []).map(({resolution, segments}) => ({resolution, segments}));
+  }
+  /** The resolution of the frame being drawn. */
+  private frameResolution = 0;
+  /** The resolution of the lines with fewer vertices the last frame drew (0: the lines as they are). */
+  strokeLodDrawn = 0;
   private renderOrder: ((a: FeatureLike, b: FeatureLike) => number) | null;
   /** The style has symbols that take part in decluttering (see render/symbols.ts). */
   private placesSymbols = false;
@@ -348,6 +417,7 @@ export default abstract class BaseGpuVectorRenderer<B, S extends Surface = Surfa
     this.preserveDrawingBuffer = this.spec.preserveDrawingBuffer;
     this.antialias = this.spec.antialias;
     this.smoothFill = !!options.smoothFill;
+    this.simplify = options.simplify !== false;
     this.keepBuffers = options.keepBuffers;
     this.webgl2 = backend === 'webgl2';
     this.keepCpuCopies = backend === 'webgl2' && options.keepBuffers !== false;
@@ -629,6 +699,7 @@ export default abstract class BaseGpuVectorRenderer<B, S extends Surface = Surfa
     // symbols that take part in decluttering fade in and out (see render/symbols.ts)
     const fades = !!this.declutter && this.textMode === 'gpu' && !!buildSymbolEvaluator(this.style, this.variables, () => 0);
     this.clips = !!this.getLayer().getExtent();
+    this.dashed = styleHas(this.style, /^stroke-(line-dash|pattern)/);
     return buildStylePasses(this.style, this.variables, this.smoothFill, this.textMode === 'canvas', fades, this.clips);
   }
 
@@ -943,6 +1014,7 @@ export default abstract class BaseGpuVectorRenderer<B, S extends Surface = Surfa
     this.built = null;
     this.generation++; // the result of a running build is dropped
     this.building = false;
+    this.lodsPending = false;
   }
 
   private rebuild(frameState: FrameState, revision: number) {
@@ -1088,6 +1160,37 @@ export default abstract class BaseGpuVectorRenderer<B, S extends Surface = Surfa
       }
       index = undefined;
     };
+    // The lines with fewer vertices come after the buffers, like the index
+    // (and before them when the backend is not there yet: they wait then).
+    const wantLods = this.simplify && !this.dashed && p.hasStroke && !!lines;
+    const lineStarts = made.levels?.lines ?? null;
+    const early: LodMessage[] = [];
+    const addLod = (message: LodMessage) => {
+      const b = this.buffers;
+      if (message.last) {
+        this.lodsPending = false;
+      }
+      if (!b || !message.lines) {
+        return;
+      }
+      let levels: DrawLevel[] | null = null;
+      if (b.levels) {
+        levels = lineStarts && message.starts ? lodLevels(b.levels, lineStarts, message.starts) : null;
+        if (!levels) {
+          return; // the parts of these lines are not known: the lines as they are are drawn
+        }
+      }
+      const set = message.lines;
+      const lod: StrokeLod<B> = {
+        resolution: message.resolution,
+        segments: set.instances.length / (11 + p.customSize),
+        set: {cpu: this.keepCpuCopies ? set : null, indexCount: set.indices.length, gpu: this.upload(set)},
+        levels,
+      };
+      b.strokeLods.push(lod);
+      b.strokeLods.sort((x, y) => x.resolution - y.resolution);
+      this.getLayer()?.changed();
+    };
     const geometry = this.worker.build(
       {
         points: p.hasSymbol ? ((points?.buffer as ArrayBuffer) ?? null) : null,
@@ -1099,6 +1202,7 @@ export default abstract class BaseGpuVectorRenderer<B, S extends Surface = Surfa
         invert: Array.from(invert),
         // instruction space (clip, unrotated) → pixels at build time: isotropic for picking
         indexTransform: this.hitDetection ? [size[0] / 2, 0, 0, size[1] / 2, 0, 0] : null,
+        lods: wantLods ? {resolution, pixelRatio: frameState.pixelRatio, starts: lineStarts} : undefined,
       },
       (data, time) => {
         index = data;
@@ -1106,6 +1210,16 @@ export default abstract class BaseGpuVectorRenderer<B, S extends Surface = Surfa
           this.stats.worker.index = time;
         }
         loadIndex();
+      },
+      (message) => {
+        if (generation !== this.generation || this.disposed) {
+          return;
+        }
+        if (uploaded) {
+          addLod(message);
+        } else {
+          early.push(message);
+        }
       },
     );
 
@@ -1131,6 +1245,7 @@ export default abstract class BaseGpuVectorRenderer<B, S extends Surface = Surfa
         if (old?.textKey) {
           this.textOverlay?.dispose(old.textKey);
         }
+        old?.strokeLods.forEach((lod) => this.release(lod.set.gpu));
         if (this.webgl2 && this.keepBuffers === undefined) {
           // Copies of what a small layer has cost little and bring it back at once; those of
           // a big layer are a third of what it holds, for something that seldom happens.
@@ -1157,6 +1272,7 @@ export default abstract class BaseGpuVectorRenderer<B, S extends Surface = Surfa
           polygons: up(response.polygons, old?.polygons),
           edges: up(response.edges ?? null, old?.edges),
           lines: up(response.lines, old?.lines),
+          strokeLods: [],
           // symbols that are placed are drawn with their fades (and that is the copy that is kept)
           points: up(response.points && this.placesSymbols ? this.fadedPoints(response.points) : response.points, old?.points),
           invertVerticesTransform: invert,
@@ -1170,6 +1286,9 @@ export default abstract class BaseGpuVectorRenderer<B, S extends Surface = Surfa
         }
         this.symbolVersion = -1;
         uploaded = true;
+        this.lodsPending = wantLods;
+        early.forEach(addLod);
+        early.length = 0;
         this.indexPending = !!response.indexFollows;
         if (response.index) {
           index = response.index;
@@ -1284,6 +1403,7 @@ export default abstract class BaseGpuVectorRenderer<B, S extends Surface = Surfa
     }
 
     this.dispatch('prerender', frameState, null);
+    this.frameResolution = frameState.viewState.resolution;
     // the layer opacity is applied when drawing, as the canvas may be shared
     const context = this.draw(frameState, worlds, worldWidth, layerState.opacity);
     this.requestText(frameState);
@@ -1317,9 +1437,24 @@ export default abstract class BaseGpuVectorRenderer<B, S extends Surface = Surfa
   protected framePlan(opacity: number, hasTextImage: boolean): FramePlan<B> | null {
     const b = this.buffers;
     const draws: FramePlan<B>['draws'] = [];
+    let levels = b?.levels ?? null;
+    this.strokeLodDrawn = 0;
     for (const [kind, name] of KINDS) {
-      const set = b?.[name];
+      let set = b?.[name];
       if (set && set.indexCount > 0) {
+        if (name === 'lines') {
+          // the lines with the fewest vertices that this view does not show the lack of
+          const lods = b!.strokeLods;
+          let lod: StrokeLod<B> | null = null;
+          for (let i = 0; i < lods.length && lods[i].resolution <= this.frameResolution * (1 + 1e-9); i++) {
+            lod = lods[i];
+          }
+          if (lod) {
+            set = lod.set;
+            levels = lod.levels;
+            this.strokeLodDrawn = lod.resolution;
+          }
+        }
         draws.push({kind, set});
       }
     }
@@ -1330,7 +1465,7 @@ export default abstract class BaseGpuVectorRenderer<B, S extends Surface = Surfa
     // blending each feature over the canvas gives the same result as
     // compositing the layer image. A text image is composited as ol does it,
     // which needs the layer's own image.
-    return {draws, levels: b?.levels ?? null, offscreen: opacity < 1 || hasTextImage};
+    return {draws, levels, offscreen: opacity < 1 || hasTextImage};
   }
 
   /** World → clip transform for one rendered world copy. */
@@ -1466,6 +1601,7 @@ export default abstract class BaseGpuVectorRenderer<B, S extends Surface = Surfa
         this.release(set.gpu);
       }
     }
+    this.buffers?.strokeLods.forEach((lod) => this.release(lod.set.gpu));
   }
 
   protected disposeBuffers() {
@@ -1476,6 +1612,7 @@ export default abstract class BaseGpuVectorRenderer<B, S extends Surface = Surfa
     this.buffers = null;
     this.picker?.clear();
     this.indexPending = false;
+    this.lodsPending = false;
   }
 
   /**
@@ -1503,6 +1640,11 @@ export default abstract class BaseGpuVectorRenderer<B, S extends Surface = Surfa
       if (set?.cpu) {
         set.gpu = this.upload(set.cpu);
       }
+    }
+    // those that came in before copies were kept are gone with their GPU objects
+    this.buffers.strokeLods = this.buffers.strokeLods.filter((lod) => lod.set.cpu);
+    for (const lod of this.buffers.strokeLods) {
+      lod.set.gpu = this.upload(lod.set.cpu!);
     }
   }
 

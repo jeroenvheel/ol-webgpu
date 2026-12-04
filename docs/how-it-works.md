@@ -44,6 +44,24 @@ ol/source/Vector ──► FeatureBatch ──────► render instruction
   points with 7 attributes take about 30 ms instead of 150 ms. With
   `text: 'canvas'` the buffers follow the extent as in ol, because ol's text
   worker draws the text for the view of the build.
+- **Strokes with fewer vertices.** A stroke is a quad per segment, and what
+  a frame of lines or outlines costs is mostly their number. So a layer with
+  20 000 segments or more gets its lines again with the vertices left out
+  that do not show at a resolution (Douglas–Peucker in world units, with a
+  tolerance of half a pixel, as ol's Canvas layers have; a ring keeps a
+  triangle at least). The worker makes them after the buffers and the hit
+  index went out, one resolution at a time so that other builds go first:
+  the resolution of the build, then twice as coarse up to six times, then
+  twice as fine up to three times. Lines for a resolution are kept when they
+  have at most 60% of the segments of the next finer ones, and all together
+  not more than the lines themselves. A frame draws the ones of the largest
+  resolution that is not above that of its view, and the lines as they are
+  in a finer view: the buffers stay those of the features, and a zoom needs
+  no rebuild. Fills, the hit index and picking use every vertex. With a
+  `z-index` per feature the parts of the lines per number are those of the
+  lines with fewer vertices. Strokes with a dash or a pattern keep every
+  vertex (the dash runs along the length of the line), and `simplify: false`
+  turns it off.
 - **Adding features.** ol's `MixedGeometryBatch` keeps an entry per feature
   and geometry kind, with a copy of the coordinates of every line and ring.
   The layer's own batch (`src/render/batch.ts`) keeps a few numbers per

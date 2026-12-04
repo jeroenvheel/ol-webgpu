@@ -168,7 +168,7 @@ async function layerBench(layerName: string, features: Feature[]) {
   const target = document.getElementById('map')!;
   const source = new VectorSource({useSpatialIndex: false});
   const [, addTime] = time(() => source.addFeatures(features));
-  const layer: BaseLayer = layerFactories[layerName]({source, style, smoothFill: params.get('smooth') === 'true'});
+  const layer: BaseLayer = layerFactories[layerName]({source, style, smoothFill: params.get('smooth') === 'true', simplify: params.get('simplify') !== 'false'});
   const view = new View({center: [0, 0], zoom: 1});
   const map = new Map({target, layers: [], view});
   await nextFrame();
@@ -194,6 +194,18 @@ async function layerBench(layerName: string, features: Feature[]) {
   gpuSync();
   const ready = performance.now() - t0;
 
+  // The strokes with fewer vertices come in after the first frame (see the `simplify`
+  // option): the frames are timed with them, as a map draws most of its frames.
+  const renderer: any = (layer as any).getRenderer?.();
+  const l0 = performance.now();
+  while (renderer?.lodsPending && performance.now() - l0 < 15000) {
+    await nextFrame();
+  }
+  const lods = renderer?.lodsPending === undefined ? 0 : performance.now() - l0;
+  if (renderer?.strokeLods?.length) {
+    console.log(`  ${layerName}: strokes with fewer vertices at ${renderer.strokeLods.map((l: any) => `${(l.resolution / view.getResolution()!).toFixed(3)}x: ${l.segments}`).join(", ")}`);
+  }
+
   // frame time while interacting (no buffer rebuild)
   view.beginInteraction();
   const frames = 30;
@@ -215,7 +227,6 @@ async function layerBench(layerName: string, features: Feature[]) {
   const p0 = performance.now();
   map.forEachFeatureAtPixel(center, () => true);
   const pickFirst = performance.now() - p0;
-  const renderer: any = (layer as any).getRenderer?.();
   const w0 = performance.now();
   while (renderer?.isPickingReady && !renderer.isPickingReady((map as any).frameState_) && performance.now() - w0 < 20_000) {
     await new Promise((r) => setTimeout(r, 20));
@@ -240,7 +251,7 @@ async function layerBench(layerName: string, features: Feature[]) {
   layer.dispose();
   (window as any).gc?.();
   await nextFrame();
-  const out = {sourceAdd: addTime, ready, stall, frame: frameTotal / frames, pickFirst, pickReady, pick: pickTotal / picks, pickHits: hits};
+  const out = {sourceAdd: addTime, ready, stall, lods, strokeLod: renderer?.strokeLodDrawn ?? 0, frame: frameTotal / frames, pickFirst, pickReady, pick: pickTotal / picks, pickHits: hits};
   log(`  ${layerName}: ${Object.entries(out).map(([k, v]) => `${k}=${v.toFixed(2)}`).join('  ')}`);
   return out;
 }

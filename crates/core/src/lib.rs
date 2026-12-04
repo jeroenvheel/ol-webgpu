@@ -22,6 +22,8 @@ struct State {
     loaded: Vec<Option<index::PackedIndex>>,
     hits: Vec<u32>,
     query: index::QueryScratch,
+    /// The line instructions `olgpu_simplify_lines` made last.
+    simplified: Vec<f32>,
 }
 
 thread_local! {
@@ -32,6 +34,7 @@ thread_local! {
         loaded: Vec::new(),
         hits: Vec::new(),
         query: index::QueryScratch::default(),
+        simplified: Vec::new(),
     });
 }
 
@@ -95,6 +98,42 @@ pub unsafe extern "C" fn olgpu_build_lines(
     STATE.with_borrow_mut(|s| tessellate::build_lines(instr, custom_size, &t, &mut s.out));
 }
 
+/// Simplifies line instructions (see `tessellate::simplify_lines`): the
+/// result is read through `olgpu_out_ptr(5)` and made into buffers with
+/// `olgpu_build_simplified`. Returns its number of segments.
+///
+/// # Safety
+/// `ptr` must point to `len` readable f32 values.
+#[unsafe(no_mangle)]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn olgpu_simplify_lines(
+    ptr: *const f32,
+    len: usize,
+    custom_size: usize,
+    t0: f64,
+    t1: f64,
+    t2: f64,
+    t3: f64,
+    t4: f64,
+    t5: f64,
+    tolerance_sq: f64,
+) -> usize {
+    let instr = unsafe { slice_f32(ptr, len) };
+    let t = [t0, t1, t2, t3, t4, t5];
+    STATE.with_borrow_mut(|s| tessellate::simplify_lines(instr, custom_size, &t, tolerance_sq, &mut s.simplified))
+}
+
+/// The buffers of the lines `olgpu_simplify_lines` made last, as
+/// `olgpu_build_lines` makes them.
+#[unsafe(no_mangle)]
+pub extern "C" fn olgpu_build_simplified(custom_size: usize, t0: f64, t1: f64, t2: f64, t3: f64, t4: f64, t5: f64) {
+    let t = [t0, t1, t2, t3, t4, t5];
+    STATE.with_borrow_mut(|s| {
+        let State { out, simplified, .. } = s;
+        tessellate::build_lines(simplified, custom_size, &t, out)
+    });
+}
+
 /// # Safety
 /// `ptr` must point to `len` readable f32 values.
 #[unsafe(no_mangle)]
@@ -107,7 +146,8 @@ pub unsafe extern "C" fn olgpu_build_polygons(ptr: *const f32, len: usize, custo
 }
 
 /// Output buffer pointer: 0 = indices (u32), 1 = vertices (f32), 2 = instances (f32),
-/// 3 = query hits (`index::HIT_WORDS` words per hit), 4 = serialized index (f32).
+/// 3 = query hits (`index::HIT_WORDS` words per hit), 4 = serialized index (f32),
+/// 5 = simplified line instructions (f32).
 #[unsafe(no_mangle)]
 pub extern "C" fn olgpu_out_ptr(kind: u32) -> *const u8 {
     STATE.with_borrow(|s| match kind {
@@ -116,6 +156,7 @@ pub extern "C" fn olgpu_out_ptr(kind: u32) -> *const u8 {
         2 => s.out.instances.as_ptr() as *const u8,
         3 => s.hits.as_ptr() as *const u8,
         4 => s.index.data().as_ptr() as *const u8,
+        5 => s.simplified.as_ptr() as *const u8,
         _ => std::ptr::null(),
     })
 }
@@ -129,6 +170,7 @@ pub extern "C" fn olgpu_out_len(kind: u32) -> usize {
         2 => s.out.instances.len(),
         3 => s.hits.len(),
         4 => s.index.data().len(),
+        5 => s.simplified.len(),
         _ => 0,
     })
 }
@@ -136,7 +178,10 @@ pub extern "C" fn olgpu_out_len(kind: u32) -> usize {
 /// Releases tessellation output memory after JS copied it.
 #[unsafe(no_mangle)]
 pub extern "C" fn olgpu_out_reset() {
-    STATE.with_borrow_mut(|s| s.out = Buffers::default());
+    STATE.with_borrow_mut(|s| {
+        s.out = Buffers::default();
+        s.simplified = Vec::new();
+    });
 }
 
 /// Builds the spatial index from the three instruction arrays (same layouts

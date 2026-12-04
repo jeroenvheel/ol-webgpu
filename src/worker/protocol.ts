@@ -16,6 +16,18 @@ export interface BuildRequest {
   invert: number[];
   /** Instruction space → hit index space (isotropic pixels at build time); null = no index. */
   indexTransform: number[] | null;
+  /**
+   * Also make the lines with fewer vertices, for views in which the ones
+   * left out do not show (see `lodMessages`): they come after the buffers
+   * and the hit index, in a `LodMessage` each.
+   */
+  lods?: {
+    /** The resolution of the view the build is for. */
+    resolution: number;
+    pixelRatio: number;
+    /** Where the features of each `z-index` start, in segments of the lines (see render/levels.ts). */
+    starts: Uint32Array | null;
+  };
 }
 
 /** The buffers of one geometry kind. */
@@ -45,6 +57,21 @@ export interface IndexMessage {
   id: number;
   /** null: it could not be built. */
   index: Float32Array | null;
+  /** Milliseconds it took. */
+  time: number;
+}
+
+/** The lines of a build with fewer vertices, for views of `resolution` and coarser (see `BuildRequest.lods`). */
+export interface LodMessage {
+  type: 'lod';
+  id: number;
+  resolution: number;
+  /** null with `last`, when there is nothing more. */
+  lines: BufferSet | null;
+  /** `BuildRequest.lods.starts` in the segments of these lines. */
+  starts: Uint32Array | null;
+  /** Nothing comes after this one. */
+  last: boolean;
   /** Milliseconds it took. */
   time: number;
 }

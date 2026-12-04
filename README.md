@@ -77,6 +77,7 @@ vector layer draws all of it). On top of those:
 | `antialias` | `false` | Multisampling. `false` matches ol pixel for pixel. |
 | `smoothFill` | `false` | Fills without a stroke fade out over one pixel outside the polygon instead of ending in stairs, at about the cost of a stroke ([bench/fixes-2026-11-24.md](bench/fixes-2026-11-24.md)). |
 | `updateWhileAnimating`, `updateWhileInteracting` | `false` | As for ol's vector layers: the source is asked for the features of the view also while the view moves. |
+| `simplify` | `true` | A layer with 20 000 line segments or more (lines and the outlines of polygons) gets its strokes a second time with the vertices left out that do not show: those less than half a pixel from the line without them, as ol's Canvas layers leave out. They are made in the worker after the layer is drawn, for the resolution of the build and for coarser and finer ones where that leaves out enough, and a frame takes the ones that fit its view: no rebuild on a zoom. Fewer segments make a frame faster, for at most as much GPU memory again as the strokes take. Not for strokes with a dash or a pattern. `false` draws every vertex in every view. |
 | `keepBuffers` | up to 32 MB | WebGL2 only. A copy of the buffers is kept in memory, to upload again at once after a lost context or when the layer moves to another canvas. By default for layers with up to 32 MB of buffers; a larger layer is built again in those cases (as long as its first build, and not drawn meanwhile). `true` keeps the copy whatever the size, `false` never. |
 | `preserveDrawingBuffer` | `true` | Needed for map export. |
 | `wasmUrl`, `shaderWasmUrl` | | Where the wasm files are, if not next to the module. |
@@ -160,20 +161,20 @@ background and a build that fails, is in
 ## Benchmark
 
 1M points, 200k lines and 100k polygons, one layer, all features in view.
-Milliseconds, lower is better; 0.1.0-beta.16 on an AMD Radeon R9 200.
+Milliseconds, lower is better; 0.1.0-beta.17 on an AMD Radeon R9 200.
 
 | Data set | | ol WebGLVector | WebGL2 | WebGPU |
 |---|---|---|---|---|
-| 1M points | first render | 847 | 612 | **575** |
-| | frame | 47.8 | 12.3 | **11.3** |
-| 200k lines | first render | 1717 | 567 | **566** |
-| | frame | 359.8 | 15.0 | **14.4** |
-| 100k polygons | first render | 1826 | **445** | 447 |
-| | frame | 237.9 | **11.5** | 11.6 |
+| 1M points | first render | 847 | **609** | 617 |
+| | frame | 47.8 | 12.5 | **11.4** |
+| 200k lines | first render | 1717 | 548 | **545** |
+| | frame | 359.8 | 14.8 | **14.0** |
+| 100k polygons | first render | 1826 | 436 | **433** |
+| | frame | 237.9 | **6.7** | **6.7** |
 
 ![Time to first render per release: 1M points, 200k lines and 100k polygons on WebGL2 and WebGPU, with ol's WebGLVector layer as a reference](bench/first-render.svg)
 
-Since the first release the first render became 32–51% shorter. The numbers
+Since the first release the first render became 32–47% shorter. The numbers
 per release, memory, picking, labels, other GPUs and what it all shows are in
 [docs/benchmark.md](docs/benchmark.md).
 

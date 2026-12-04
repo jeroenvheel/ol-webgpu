@@ -4,7 +4,7 @@
  */
 import type {Core} from '../wasm/core.js';
 import {buildLinesJs, buildPointsJs, buildPolygonsJs} from './fallback.js';
-import type {BufferSet, BuildRequest, BuildResponse} from './protocol.js';
+import type {BufferSet, BuildRequest, BuildResponse, LodMessage} from './protocol.js';
 
 function transferables(set: BufferSet | null): ArrayBuffer[] {
   return set ? [set.indices.buffer as ArrayBuffer, set.vertices.buffer as ArrayBuffer, set.instances.buffer as ArrayBuffer] : [];
@@ -87,6 +87,84 @@ export function runIndex(req: BuildRequest, kept: KeptInstructions, core: Core):
   return {index, time: performance.now() - t0};
 }
 
+/** Lines with fewer segments than this are drawn as they are at every resolution. */
+export const LOD_MIN_SEGMENTS = 20_000;
+/** Lines for a resolution are kept when they have at most this share of the segments of the finer ones. */
+const LOD_WORTH = 0.6;
+/** Every resolution of the ladder is this many times the one before: two a zoom level. */
+const LOD_FINER = 3;
+const LOD_COARSER = 6;
+
+/**
+ * The lines of a build with fewer vertices, for coarser views. A stroke is
+ * a quad per segment, and most of what a frame of lines or outlines costs is
+ * their number; in a view in which a vertex is less than half a pixel from
+ * the line without it, it does not show (ol's Canvas layers leave such
+ * vertices out too).
+ *
+ * The ladder: the resolution of the build, up to `LOD_COARSER` times twice
+ * as coarse and up to `LOD_FINER` times twice as fine. Lines for a
+ * resolution are for the views from there to the next one that has lines,
+ * so their tolerance is half a pixel at that resolution. They are kept when
+ * they are worth it: `LOD_WORTH` of the segments of the next finer ones at
+ * most, and all of them together not more than the lines themselves (which
+ * is what they cost in memory, at most). The resolution of the build goes
+ * first, as that is the view there is, then the coarser ones, which are small.
+ *
+ * Each `next()` makes the lines of one resolution, so the worker can do
+ * builds in between; the last message has `last`.
+ */
+export function* lodMessages(req: BuildRequest, lines: Float32Array, full: number, core: Core): Generator<LodMessage> {
+  const lods = req.lods!;
+  const invert = req.invert as [number, number, number, number, number, number];
+  const kept = new Map<number, number>();
+  let budget = full;
+  /** @return the segments left at step `j` of the ladder, and the message when they are worth keeping */
+  const make = (j: number): {segments: number; message: LodMessage | null} => {
+    const t0 = performance.now();
+    const resolution = lods.resolution * 2 ** j;
+    const tolerance = (0.5 * resolution) / lods.pixelRatio;
+    // the next finer lines there are
+    let finer = full;
+    let nearest = -Infinity;
+    for (const [k, segments] of kept) {
+      if (k < j && k > nearest) {
+        nearest = k;
+        finer = segments;
+      }
+    }
+    const made = core.simplifiedLines(lines, req.customSize, invert, tolerance * tolerance, Math.min(finer * LOD_WORTH, budget), lods.starts);
+    if (!made.set) {
+      return {segments: made.segments, message: null};
+    }
+    kept.set(j, made.segments);
+    budget -= made.segments;
+    return {
+      segments: made.segments,
+      message: {type: 'lod', id: req.id, resolution, lines: made.set, starts: made.starts, last: false, time: performance.now() - t0},
+    };
+  };
+  if (full >= LOD_MIN_SEGMENTS) {
+    for (let j = 0; j <= LOD_COARSER; j++) {
+      const {segments, message} = make(j);
+      if (message) {
+        yield message;
+      }
+      if (segments * 50 < full || segments < LOD_MIN_SEGMENTS / 10) {
+        break; // nothing to gain from coarser ones
+      }
+    }
+    for (let j = -1; j >= -LOD_FINER; j--) {
+      const {message} = make(j);
+      if (!message) {
+        break; // the finer ones have more segments still
+      }
+      yield message;
+    }
+  }
+  yield {type: 'lod', id: req.id, resolution: 0, lines: null, starts: null, last: true, time: 0};
+}
+
 /** The instructions of a build, for the hit index that is made after its buffers went out. */
 export interface KeptInstructions {
   points: Float32Array | null;
@@ -125,6 +203,9 @@ export function runBuild(req: BuildRequest, core: Core | null, indexLater?: Part
     const invert = req.invert as [number, number, number, number, number, number];
     // the point instances are the point instructions, which go back as they came
     response.points = points && time('points', () => buildPointsJs(points, req.customSize));
+    if (indexLater) {
+      indexLater.lines = lines; // also for the lines with fewer vertices (see `lodMessages`)
+    }
     const later = !!indexLater && !!core && !!req.indexTransform;
     if (later) {
       // the point instances leave with the response: the index is made of a copy
