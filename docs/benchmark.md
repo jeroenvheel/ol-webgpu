@@ -52,41 +52,69 @@ default; [how it works](how-it-works.md)). With and without, WebGL2 / WebGPU:
 
 **On other GPUs**
 
-The same benchmark of 0.1.0-beta.16 on a laptop with two GPUs (`npm run
+The same benchmark of 0.1.0-beta.17 on a laptop with two GPUs (`npm run
 bench:machine`, 12 cores, median of three runs; ol's layer one run), next to
-the numbers of beta.16 on the Radeon. WebGL2 / WebGPU:
+the numbers above. WebGL2 / WebGPU:
 
 | Data set | | AMD Radeon R9 200 | Intel Iris Xe | NVIDIA T550 Laptop GPU |
 |---|---|---|---|---|
-| 1M points | ready | 612 / 575 | 536 / 548 | 660 / 577 |
-| | longest time without a frame | 78 / 170 | 234 / 98 | 230 / 97 |
-| | frame | 12.3 / 11.3 | 88.9 / 24.3 | 20.4 / 20.4 |
-| | frame, ol WebGLVector | 47.8 | 133.1 | 80.6 |
-| 200k lines | ready | 567 / 566 | 535 / 526 | 764 / 481 |
-| | longest time without a frame | 73 / 106 | 86 / 144 | 220 / 98 |
-| | frame | 15.0 / 14.4 | 31.1 / 36.8 | 17.5 / 15.4 |
-| | frame, ol WebGLVector | 359.8 | 407.9 | 474.7 |
-| 100k polygons | ready | 445 / 447 | 474 / 405 | 464 / 378 |
-| | longest time without a frame | 55 / 78 | 92 / 71 | 106 / 73 |
-| | frame | 11.5 / 11.6 | 22.4 / 21.4 | 13.9 / 11.1 |
-| | frame, ol WebGLVector | 237.9 | 278.8 | 291.5 |
+| 1M points | ready | 609 / 617 | 480 / 533 | 542 / 389 |
+| | longest time without a frame | 77 / 171 | 141 / 78 | 175 / 71 |
+| | frame | 12.5 / 11.4 | 86.6 / 24.6 | 21.1 / 20.1 |
+| | frame, ol WebGLVector | 47.8 | 137.5 | 65.6 |
+| 200k lines | ready | 548 / 545 | 497 / 518 | 643 / 423 |
+| | longest time without a frame | 79 / 89 | 80 / 119 | 191 / 88 |
+| | frame | 14.8 / 14.0 | 33.3 / 37.1 | 17.5 / 15.4 |
+| | frame, ol WebGLVector | 359.8 | 401.5 | 400.3 |
+| 100k polygons | ready | 436 / 433 | 424 / 406 | 424 / 347 |
+| | longest time without a frame | 62 / 66 | 97 / 67 | 122 / 64 |
+| | frame | 6.7 / 6.7 | 13.7 / 11.5 | 8.3 / 7.8 |
+| | frame, ol WebGLVector | 237.9 | 277.9 | 271.1 |
 
-- The first render is 380 to 660 ms on all three, but for lines on WebGL2 on
-  the NVIDIA GPU (764 ms). A pick is 0.02 to 0.13 ms everywhere.
-- Frames are what differs. The Intel GPU needs 21 to 37 ms for lines and
-  polygons, and for a million points 89 ms on WebGL2 where WebGPU needs 24.
+- The first render is 350 to 650 ms on all three. A pick is 0.02 to 0.09 ms
+  everywhere.
+- A frame of polygons is 30 to 46% shorter than in beta.16 on all three, with
+  the strokes with fewer vertices: 22.4 / 21.4 to 13.7 / 11.5 ms on the Intel
+  GPU, 13.9 / 11.1 to 8.3 / 7.8 ms on the NVIDIA GPU. Lines and points are
+  what they were.
+- The Intel GPU needs 33 to 37 ms for a frame of lines, and for a million
+  points 87 ms on WebGL2 where WebGPU needs 25.
 - WebGPU is the backend to take on both GPUs of the laptop: as fast or faster
-  a frame but for lines on the Intel GPU (37 against 31 ms), and about 100 ms
-  without a frame for points where WebGL2 has 230.
-- Most of a frame of polygons is their stroke, on every GPU: 10.7 to 18.1 ms
-  with the stroke alone, 2.7 to 10.2 ms with the fill alone. On the Intel GPU
-  the width of a stroke counts too (lines 1 px wide: 24 to 26 ms), on the
-  other two it does not.
+  a frame but for lines on the Intel GPU (37 against 33 ms), and 70 to 120 ms
+  without a frame where WebGL2 has up to 190.
 
-The reports: [Intel](../bench/machine-2026-12-02-intel.md) and
-[NVIDIA](../bench/machine-2026-12-03-nvidia-t550-laptop-gpu.md). Their rows
+What a frame of strokes is made of differs per GPU. With every vertex
+(`simplify: false`), WebGL2 / WebGPU:
+
+| | AMD Radeon R9 200 | Intel Iris Xe | NVIDIA T550 Laptop GPU |
+|---|---|---|---|
+| 200k lines, frame | 14.4 / 14.0 | 31.1 / 32.7 | 17.4 / 18.3 |
+| a quarter of the pixels | 14.4 / 12.6 | 26.9 / 27.5 | 15.9 / 17.1 |
+| all strokes 1 px wide | 15.2 / 12.8 | 23.6 / 25.7 | 18.2 / 16.9 |
+| a vertex shader that does next to nothing | 13.4 / 13.3 | 27.2 / 28.9 | 13.0 / 13.3 |
+| a fragment shader that does next to nothing | 13.7 / 13.6 | 21.6 / 21.5 | 14.2 / 14.9 |
+| both | 13.3 / 13.5 | 21.4 / 22.2 | 12.2 / 9.4 |
+
+- On the Radeon a frame of strokes is the number of segments and little
+  else: plain quads in one colour take over 90% of the time.
+- On the Intel GPU a third of the frame is the fragment shader (31 to 22 ms
+  without it), and the width of a stroke counts.
+- On the NVIDIA GPU the vertex shader is a quarter of the frame, and both
+  shaders together 30 to 50%.
+- The shaders that do next to nothing draw no joins, no caps and no smooth
+  edge: they are the most a lighter stroke shader could give, not what one
+  would give.
+- For points the pixels count on all three: a million points with a quarter
+  of the pixels take 8.9 / 9.1 ms on the Radeon, 32.4 / 15.0 on the Intel and
+  12.8 / 9.8 on the NVIDIA GPU.
+
+The reports: [Radeon](../bench/machine-2026-12-03-amd-radeon-r9-200-series.md),
+[Intel](../bench/machine-2026-12-04-intel.md) and
+[NVIDIA](../bench/machine-2026-12-04-nvidia-t550-laptop-gpu.md); those of
+beta.16: [Intel](../bench/machine-2026-12-02-intel.md) and
+[NVIDIA](../bench/machine-2026-12-03-nvidia-t550-laptop-gpu.md) (their rows
 "map of half the size" say little: at the zoom of the benchmark the data
-fits a map of half the size nearly whole.
+fits a map of half the size nearly whole).
 
 **Per release**
 
@@ -184,7 +212,7 @@ What this shows:
   nor, on WebGPU, the shaders.
 - **WebGPU and WebGL2 are level** on this GPU since beta.12, for the first
   frame and for the frames after it. On other GPUs they are not: on an Intel
-  Iris Xe a frame of a million points takes 89 ms on WebGL2 and 24 ms on
+  Iris Xe a frame of a million points takes 87 ms on WebGL2 and 25 ms on
   WebGPU, and on an NVIDIA T550 WebGPU draws lines and polygons faster (the
   table of other GPUs above; for beta.12
   [bench/beta12-2026-11-26.md](../bench/beta12-2026-11-26.md)).
