@@ -23,6 +23,7 @@ import {loadCore} from '../src/wasm/core.js';
 import {buildLinesJs, buildPointsJs, buildPolygonsJs} from '../src/worker/fallback.js';
 import {benchStyle, makeLines, makePoints, makePolygons} from './synthetic.js';
 import {layerFactories} from './layers.js';
+import {ShaderBuilder} from 'ol/render/webgl/ShaderBuilder.js';
 
 const params = new URLSearchParams(location.search);
 const sizes = {
@@ -44,13 +45,57 @@ const baseStyle: any =
 // &strokeWidth=1: every stroke that wide, to see what the width of a stroke costs
 const strokeWidth = params.get('strokeWidth');
 const style: any = strokeWidth && 'stroke-width' in baseStyle ? {...baseStyle, 'stroke-width': Number(strokeWidth)} : baseStyle;
-// &scale=0.5: a map of half the width and half the height, to see what the pixels cost
+// &scale=0.5: a map of half the width and half the height (at the zoom of the benchmark most of the data is
+// still in view then: for what the pixels cost see &pixelRatio)
 const mapScale = Number(params.get('scale') ?? 1);
 if (mapScale !== 1) {
   const el = document.getElementById('map')!;
   const box = el.getBoundingClientRect();
   el.style.width = box.width * mapScale + 'px';
   el.style.height = box.height * mapScale + 'px';
+}
+// &pixelRatio=0.5: the same map with a quarter of the pixels (and strokes half as wide in them), to see what
+// the pixels cost. With `simplify` fewer pixels also mean fewer vertices: add &simplify=false to see the pixels alone.
+const pixelRatio = params.has('pixelRatio') ? Number(params.get('pixelRatio')) : undefined;
+// &floor=v|f|vf: the stroke shaders with a vertex (v) or a fragment (f) shader that does next to nothing:
+// plain quads 4 px wide in one colour, without joins and caps. The frame that is left is what any
+// stroke shader costs at least on this GPU; what a frame loses is the most a lighter shader can give.
+const floor = params.get('floor') ?? '';
+if (floor) {
+  const cut = (source: string | null, body: string) => source && source.slice(0, source.lastIndexOf('void main(void)')) + 'void main(void) {' + body + '}';
+  const proto = ShaderBuilder.prototype as any;
+  if (floor.includes('v')) {
+    const vertex = proto.getStrokeVertexShader;
+    proto.getStrokeVertexShader = function () {
+      return cut(
+        vertex.call(this),
+        `
+  float startEndRatio = a_localPosition.x * 0.5 + 0.5;
+  vec2 segmentStartPx = worldToPx(a_segmentStart);
+  vec2 segmentEndPx = worldToPx(a_segmentEnd);
+  vec2 tangentPx = normalize(segmentEndPx - segmentStartPx);
+  vec2 normalPx = vec2(-tangentPx.y, tangentPx.x);
+  vec2 positionPx = mix(segmentStartPx, segmentEndPx, startEndRatio) + (tangentPx * a_localPosition.x - normalPx * a_localPosition.y) * 2.0;
+  gl_Position = pxToScreen(positionPx);
+  v_segmentStartPx = segmentStartPx;
+  v_segmentEndPx = segmentEndPx;
+  v_angleStart = -1.0;
+  v_angleEnd = -1.0;
+  v_width = 2.0;
+  v_hitColor = vec4(1.0);
+  v_distancePx = 0.0;
+  v_measureStart = 0.0;
+  v_measureEnd = 0.0;
+`,
+      );
+    };
+  }
+  if (floor.includes('f')) {
+    const fragment = proto.getStrokeFragmentShader;
+    proto.getStrokeFragmentShader = function () {
+      return cut(fragment.call(this), ' gl_FragColor = vec4(0.8, 0.2, 0.1, 1.0) * u_globalAlpha; ');
+    };
+  }
 }
 const logEl = document.getElementById('log')!;
 const lines: string[] = [];
@@ -170,7 +215,7 @@ async function layerBench(layerName: string, features: Feature[]) {
   const [, addTime] = time(() => source.addFeatures(features));
   const layer: BaseLayer = layerFactories[layerName]({source, style, smoothFill: params.get('smooth') === 'true', simplify: params.get('simplify') !== 'false'});
   const view = new View({center: [0, 0], zoom: 1});
-  const map = new Map({target, layers: [], view});
+  const map = new Map({target, layers: [], view, pixelRatio});
   await nextFrame();
 
   const t0 = performance.now();

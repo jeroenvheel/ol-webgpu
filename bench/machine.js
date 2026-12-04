@@ -1,6 +1,6 @@
 // The numbers of one machine in one go: the benchmark (three runs), what of a
-// frame is the fill and what the stroke, and what a frame costs on a smaller
-// map and with thin strokes. Writes bench/machine-<date>-<gpu>.md, to compare
+// frame is the fill and what the stroke, and what a frame costs with a quarter
+// of the pixels and with thin strokes. Writes bench/machine-<date>-<gpu>.md, to compare
 // GPUs with (see docs/benchmark.md).
 //
 // Usage: npm run bench:machine -- [--runs=3] [--quick (one run, no ol layer)]
@@ -76,20 +76,27 @@ for (let i = 0; i < runs; i++) {
   bench.push(run(`benchmark, run ${i + 1} of ${runs} (${layers})`, [`--layers=${layers}`]));
 }
 
-// 2. what of a frame is the fill and what the stroke; 3. a smaller map and thin strokes
+// 2. what of a frame is the fill and what the stroke; 3. fewer pixels and thin strokes, with every
+// vertex (with `simplify` fewer pixels are fewer vertices too)
 const SPLIT = [
   ['polygons', 'fill only', ['--style=fill']],
   ['polygons', 'stroke only', ['--style=stroke']],
   ['polygons', 'fill and stroke, one colour and width 1', ['--style=simple']],
-  ['polygons', 'stroke only, map of half the size', ['--style=stroke', '--scale=0.5']],
-  ['polygons', 'stroke only, all strokes 1 px wide', ['--style=stroke', '--strokeWidth=1']],
-  ['polygons', 'stroke only, both', ['--style=stroke', '--scale=0.5', '--strokeWidth=1']],
+  ['polygons', 'stroke only, every vertex', ['--style=stroke', '--simplify=false']],
+  ['polygons', 'stroke only, every vertex, a quarter of the pixels', ['--style=stroke', '--simplify=false', '--pixelRatio=0.5']],
+  ['polygons', 'stroke only, every vertex, all strokes 1 px wide', ['--style=stroke', '--simplify=false', '--strokeWidth=1']],
+  ['polygons', 'stroke only, every vertex, a vertex shader that does next to nothing', ['--style=stroke', '--simplify=false', '--floor=v']],
+  ['polygons', 'stroke only, every vertex, a fragment shader that does next to nothing', ['--style=stroke', '--simplify=false', '--floor=f']],
+  ['polygons', 'stroke only, every vertex, both', ['--style=stroke', '--simplify=false', '--floor=vf']],
   ['lines', 'one colour and width 1', ['--style=simple']],
-  ['lines', 'map of half the size', ['--scale=0.5']],
-  ['lines', 'all strokes 1 px wide', ['--strokeWidth=1']],
-  ['lines', 'both', ['--scale=0.5', '--strokeWidth=1']],
+  ['lines', 'every vertex', ['--simplify=false']],
+  ['lines', 'every vertex, a quarter of the pixels', ['--simplify=false', '--pixelRatio=0.5']],
+  ['lines', 'every vertex, all strokes 1 px wide', ['--simplify=false', '--strokeWidth=1']],
+  ['lines', 'every vertex, a vertex shader that does next to nothing', ['--simplify=false', '--floor=v']],
+  ['lines', 'every vertex, a fragment shader that does next to nothing', ['--simplify=false', '--floor=f']],
+  ['lines', 'every vertex, both', ['--simplify=false', '--floor=vf']],
   ['points', 'one colour and radius 3', ['--style=simple']],
-  ['points', 'map of half the size', ['--scale=0.5']],
+  ['points', 'a quarter of the pixels', ['--pixelRatio=0.5']],
 ];
 const split = SPLIT.map(([kind, label, args]) => ({
   kind,
@@ -137,8 +144,10 @@ for (const kind of ['polygons', 'lines', 'points']) {
 }
 md.push(
   '',
-  'A map of half the size has a quarter of the pixels: what a frame loses there is the cost of',
-  'pixels (the fragment shaders), what is left that of the vertices and of the frame itself.',
+  '"Every vertex" is `simplify: false`. "A quarter of the pixels" is the same map at a pixel ratio of',
+  '0.5: what a frame loses there is the cost of pixels (the fragment shaders), what is left that of',
+  'the vertices and of the frame itself. The shaders that do next to nothing draw plain quads in one',
+  'colour: what a frame loses with them is the most a lighter stroke shader can give on this GPU.',
   '',
   `Results of the runs: ${files.map((f) => `\`${f}\``).join(', ')} (not committed).`,
   '',
