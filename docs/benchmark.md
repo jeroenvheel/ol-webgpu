@@ -4,28 +4,57 @@
 Playwright Chromium, AMD Radeon R9 200, D3D11, 1100×900 map, all features in
 view, one layer). Milliseconds, lower is better. A frame is `renderSync()`
 plus a 1-pixel readback of the canvas, so it includes the GPU work. The
-numbers are those of 0.1.0-beta.16, the median of three runs (ol's layer:
+numbers are those of 0.1.0-beta.17, the median of three runs (ol's layer:
 two).
 
 **End to end per layer**
 
 | Data set | | ol WebGLVector | WebGL2 | WebGPU |
 |---|---|---|---|---|
-| 1M points | ready (add layer → rendercomplete) | 847 | 612 | **575** |
-| | frame (pan, no rebuild) | 47.8 | 12.3 | **11.3** |
+| 1M points | ready (add layer → rendercomplete) | 847 | **609** | 617 |
+| | frame (pan, no rebuild) | 47.8 | 12.5 | **11.4** |
 | | pick (`forEachFeatureAtPixel`) | 0.00 | 0.09 | 0.09 |
-| 200k lines | ready | 1717 | 567 | **566** |
-| | frame | 359.8 | 15.0 | **14.4** |
-| | pick | 0.01 | 0.03 | 0.04 |
-| 100k polygons | ready | 1826 | **445** | 447 |
-| | frame | 237.9 | **11.5** | 11.6 |
-| | pick | 0.01 | 0.03 | 0.07 |
+| 200k lines | ready | 1717 | 548 | **545** |
+| | frame | 359.8 | 14.8 | **14.0** |
+| | pick | 0.01 | 0.03 | 0.03 |
+| 100k polygons | ready | 1826 | 436 | **433** |
+| | frame | 237.9 | **6.7** | **6.7** |
+| | pick | 0.01 | 0.02 | 0.02 |
+
+**Strokes with fewer vertices**
+
+Since beta.17 a layer of many segments gets its strokes again with the
+vertices left out that do not show in a view (the `simplify` option, on by
+default; [how it works](how-it-works.md)). With and without, WebGL2 / WebGPU:
+
+| | beta.16 | beta.17 |
+|---|---|---|
+| 100k polygons, frame | 11.5 / 11.6 | 6.7 / 6.7 |
+| 200k lines, frame | 15.0 / 14.4 | 14.8 / 14.0 |
+| 100k polygons, ready | 445 / 447 | 436 / 433 |
+| 200k lines, ready | 567 / 566 | 548 / 545 |
+| big layer, heap added (MB, `ol/Feature`) | 235 / 235 | 235 / 235 |
+| big layer, GPU process (MB, one run) | 518 / 467 | 655 / 541 |
+
+- The outlines of the polygons are drawn with 485 000 of their 1.2 million
+  segments in the view of the benchmark: a frame takes 4.8 ms less.
+- The lines of the benchmark are random walks, which keep over 60% of their
+  segments at the zoom of the benchmark: they get strokes with fewer
+  vertices for views 4 and 8 times coarser only, and a frame at the zoom of
+  the benchmark is what it was.
+- They are made in the worker after the first frame (440 to 480 ms for these
+  layers), so the first render is not later.
+- They cost GPU memory, at most as much again as the strokes themselves: 74
+  MB on WebGPU and 138 MB on WebGL2 for the big layer of the memory test
+  (300 000 points, 200 000 lines, 50 000 polygons). The heap is the same.
+- The full report of this machine:
+  [bench/machine-2026-12-03-amd-radeon-r9-200-series.md](../bench/machine-2026-12-03-amd-radeon-r9-200-series.md).
 
 **On other GPUs**
 
 The same benchmark of 0.1.0-beta.16 on a laptop with two GPUs (`npm run
 bench:machine`, 12 cores, median of three runs; ol's layer one run), next to
-the numbers above. WebGL2 / WebGPU:
+the numbers of beta.16 on the Radeon. WebGL2 / WebGPU:
 
 | Data set | | AMD Radeon R9 200 | Intel Iris Xe | NVIDIA T550 Laptop GPU |
 |---|---|---|---|---|
@@ -80,10 +109,13 @@ median of three runs:
 | beta.14 | 625 | 594 | 563 | 570 | 454 | 473 | 10–38 ms later, for a page that keeps moving: the features go into the layer in slices |
 | beta.15 | 617 | 618 | 551 | 555 | 440 | 452 | the build starts when the features are in, not a frame later |
 | beta.16 | 612 | 575 | 567 | 566 | 445 | 447 | |
-| beta.0 → beta.16 | −32% | −51% | −32% | −37% | −39% | −41% | |
+| beta.17 | 609 | 617 | 548 | 545 | 436 | 433 | |
+| beta.0 → beta.17 | −32% | −47% | −34% | −40% | −40% | −43% | |
 
-Frame times did not change over the releases (11–13 ms for points and
-polygons, 14–16 ms for lines, on both backends), nor did a pick.
+Frame times did not change up to beta.16 (11–13 ms for points and polygons,
+14–16 ms for lines, on both backends), nor did a pick. In beta.17 a frame of
+polygons went from 11.5 to 6.7 ms: their outlines are drawn with fewer
+vertices (above).
 
 **Memory per release**
 
@@ -115,9 +147,10 @@ run each; the heap differs by 0.1 MB between runs.
 | beta.14 | 235 | 235 | 117 | 118 | WebGL2 keeps no copy of buffers over 32 MB |
 | beta.15 | 235 | 235 | 117 | 118 | |
 | beta.16 | 235 | 235 | 117 | 118 | |
+| beta.17 | 235 | 235 | 117 | 118 | |
 | ol/layer/WebGLVector | 541 | | 430 | | |
 
-- From beta.0 to beta.16 the layer takes 55% less with `ol/Feature` and 72%
+- From beta.0 to beta.17 the layer takes 55% less with `ol/Feature` and 72%
   less with RenderFeatures, on both backends: less than half, and close to a
   quarter, of what ol's own layer takes.
 - Part of every number is ol's vector source, the same in every release:
@@ -140,7 +173,7 @@ run each; the heap differs by 0.1 MB between runs.
 
 What this shows:
 
-- **Frames** are 20–24× faster than ol's layer for lines and polygons, and
+- **Frames** are 24× faster than ol's layer for lines, 36× for polygons, and
   about 4× for points, with the same shaders and buffers. The gap is in how
   frames are drawn (ol renders into an offscreen framebuffer and copies it,
   among other things); it has not been profiled further.

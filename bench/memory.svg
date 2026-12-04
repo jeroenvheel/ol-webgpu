@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
 <title id="t">Memory of a big layer per release of ol-webgpu</title>
-<desc id="d">Megabytes of JavaScript heap that a layer of 300 000 points, 200 000 lines and 50 000 polygons adds to its features, as ol/Feature (solid lines) and as RenderFeatures (dashed lines), on WebGL2 and WebGPU, for releases 0.1.0-beta.0 to beta.16, with ol's WebGLVector layer as a reference. The numbers are in bench/history.json.</desc>
+<desc id="d">Megabytes of JavaScript heap that a layer of 300 000 points, 200 000 lines and 50 000 polygons adds to its features, as ol/Feature (solid lines) and as RenderFeatures (dashed lines), on WebGL2 and WebGPU, for releases 0.1.0-beta.0 to beta.17, with ol's WebGLVector layer as a reference. The numbers are in bench/history.json.</desc>
 <style>
   .surface { fill: #ffffff; }
   .primary { fill: #191919; }
@@ -46,94 +46,99 @@
 <line class="grid" x1="0" y1="84" x2="686" y2="84"/>
 <text class="secondary num" x="-8" y="88" text-anchor="end">600</text>
 <text class="secondary num" x="0" y="394" text-anchor="middle">0</text>
-<text class="secondary num" x="128.6" y="394" text-anchor="middle">3</text>
-<text class="secondary num" x="257.3" y="394" text-anchor="middle">6</text>
-<text class="secondary num" x="385.9" y="394" text-anchor="middle">9</text>
-<text class="secondary num" x="514.5" y="394" text-anchor="middle">12</text>
-<text class="secondary num" x="686" y="394" text-anchor="middle">16</text>
+<text class="secondary num" x="121.1" y="394" text-anchor="middle">3</text>
+<text class="secondary num" x="242.1" y="394" text-anchor="middle">6</text>
+<text class="secondary num" x="363.2" y="394" text-anchor="middle">9</text>
+<text class="secondary num" x="484.2" y="394" text-anchor="middle">12</text>
+<text class="secondary num" x="605.3" y="394" text-anchor="middle">15</text>
+<text class="secondary num" x="686" y="394" text-anchor="middle">17</text>
 <text class="secondary" x="0" y="412">release 0.1.0-beta.N</text>
 <line class="ref" x1="0" y1="112.9" x2="686" y2="112.9"/>
-<polyline class="line s1" points="0,119.2 42.9,119.2 85.8,119.2 128.6,119.2 171.5,119.2 214.4,119.2 257.3,123.8 300.1,123.8 343,123.8 385.9,123.8 428.8,123.8 471.6,182.5 514.5,182.5 557.4,182.6 600.3,261.7 643.1,261.8 686,261.7"/>
+<polyline class="line s1" points="0,119.2 40.4,119.2 80.7,119.2 121.1,119.2 161.4,119.2 201.8,119.2 242.1,123.8 282.5,123.8 322.8,123.8 363.2,123.8 403.5,123.8 443.9,182.5 484.2,182.5 524.6,182.6 564.9,261.7 605.3,261.8 645.6,261.7 686,261.7"/>
 <circle class="dot s1f" cx="0" cy="119.2" r="3.5"/>
-<circle class="dot s1f" cx="42.9" cy="119.2" r="3.5"/>
-<circle class="dot s1f" cx="85.8" cy="119.2" r="3.5"/>
-<circle class="dot s1f" cx="128.6" cy="119.2" r="3.5"/>
-<circle class="dot s1f" cx="171.5" cy="119.2" r="3.5"/>
-<circle class="dot s1f" cx="214.4" cy="119.2" r="3.5"/>
-<circle class="dot s1f" cx="257.3" cy="123.8" r="3.5"/>
-<circle class="dot s1f" cx="300.1" cy="123.8" r="3.5"/>
-<circle class="dot s1f" cx="343" cy="123.8" r="3.5"/>
-<circle class="dot s1f" cx="385.9" cy="123.8" r="3.5"/>
-<circle class="dot s1f" cx="428.8" cy="123.8" r="3.5"/>
-<circle class="dot s1f" cx="471.6" cy="182.5" r="3.5"/>
-<circle class="dot s1f" cx="514.5" cy="182.5" r="3.5"/>
-<circle class="dot s1f" cx="557.4" cy="182.6" r="3.5"/>
-<circle class="dot s1f" cx="600.3" cy="261.7" r="3.5"/>
-<circle class="dot s1f" cx="643.1" cy="261.8" r="3.5"/>
+<circle class="dot s1f" cx="40.4" cy="119.2" r="3.5"/>
+<circle class="dot s1f" cx="80.7" cy="119.2" r="3.5"/>
+<circle class="dot s1f" cx="121.1" cy="119.2" r="3.5"/>
+<circle class="dot s1f" cx="161.4" cy="119.2" r="3.5"/>
+<circle class="dot s1f" cx="201.8" cy="119.2" r="3.5"/>
+<circle class="dot s1f" cx="242.1" cy="123.8" r="3.5"/>
+<circle class="dot s1f" cx="282.5" cy="123.8" r="3.5"/>
+<circle class="dot s1f" cx="322.8" cy="123.8" r="3.5"/>
+<circle class="dot s1f" cx="363.2" cy="123.8" r="3.5"/>
+<circle class="dot s1f" cx="403.5" cy="123.8" r="3.5"/>
+<circle class="dot s1f" cx="443.9" cy="182.5" r="3.5"/>
+<circle class="dot s1f" cx="484.2" cy="182.5" r="3.5"/>
+<circle class="dot s1f" cx="524.6" cy="182.6" r="3.5"/>
+<circle class="dot s1f" cx="564.9" cy="261.7" r="3.5"/>
+<circle class="dot s1f" cx="605.3" cy="261.8" r="3.5"/>
+<circle class="dot s1f" cx="645.6" cy="261.7" r="3.5"/>
 <circle class="dot s1f" cx="686" cy="261.7" r="3.5"/>
-<polyline class="line s2" points="0,119.1 42.9,119.1 85.8,119 128.6,119 171.5,119.1 214.4,199.3 257.3,203.9 300.1,203.9 343,203.9 385.9,203.9 428.8,203.9 471.6,262.6 514.5,262.6 557.4,262.6 600.3,261.6 643.1,261.6 686,261.6"/>
+<polyline class="line s2" points="0,119.1 40.4,119.1 80.7,119 121.1,119 161.4,119.1 201.8,199.3 242.1,203.9 282.5,203.9 322.8,203.9 363.2,203.9 403.5,203.9 443.9,262.6 484.2,262.6 524.6,262.6 564.9,261.6 605.3,261.6 645.6,261.6 686,261.5"/>
 <circle class="dot s2f" cx="0" cy="119.1" r="3.5"/>
-<circle class="dot s2f" cx="42.9" cy="119.1" r="3.5"/>
-<circle class="dot s2f" cx="85.8" cy="119" r="3.5"/>
-<circle class="dot s2f" cx="128.6" cy="119" r="3.5"/>
-<circle class="dot s2f" cx="171.5" cy="119.1" r="3.5"/>
-<circle class="dot s2f" cx="214.4" cy="199.3" r="3.5"/>
-<circle class="dot s2f" cx="257.3" cy="203.9" r="3.5"/>
-<circle class="dot s2f" cx="300.1" cy="203.9" r="3.5"/>
-<circle class="dot s2f" cx="343" cy="203.9" r="3.5"/>
-<circle class="dot s2f" cx="385.9" cy="203.9" r="3.5"/>
-<circle class="dot s2f" cx="428.8" cy="203.9" r="3.5"/>
-<circle class="dot s2f" cx="471.6" cy="262.6" r="3.5"/>
-<circle class="dot s2f" cx="514.5" cy="262.6" r="3.5"/>
-<circle class="dot s2f" cx="557.4" cy="262.6" r="3.5"/>
-<circle class="dot s2f" cx="600.3" cy="261.6" r="3.5"/>
-<circle class="dot s2f" cx="643.1" cy="261.6" r="3.5"/>
-<circle class="dot s2f" cx="686" cy="261.6" r="3.5"/>
+<circle class="dot s2f" cx="40.4" cy="119.1" r="3.5"/>
+<circle class="dot s2f" cx="80.7" cy="119" r="3.5"/>
+<circle class="dot s2f" cx="121.1" cy="119" r="3.5"/>
+<circle class="dot s2f" cx="161.4" cy="119.1" r="3.5"/>
+<circle class="dot s2f" cx="201.8" cy="199.3" r="3.5"/>
+<circle class="dot s2f" cx="242.1" cy="203.9" r="3.5"/>
+<circle class="dot s2f" cx="282.5" cy="203.9" r="3.5"/>
+<circle class="dot s2f" cx="322.8" cy="203.9" r="3.5"/>
+<circle class="dot s2f" cx="363.2" cy="203.9" r="3.5"/>
+<circle class="dot s2f" cx="403.5" cy="203.9" r="3.5"/>
+<circle class="dot s2f" cx="443.9" cy="262.6" r="3.5"/>
+<circle class="dot s2f" cx="484.2" cy="262.6" r="3.5"/>
+<circle class="dot s2f" cx="524.6" cy="262.6" r="3.5"/>
+<circle class="dot s2f" cx="564.9" cy="261.6" r="3.5"/>
+<circle class="dot s2f" cx="605.3" cy="261.6" r="3.5"/>
+<circle class="dot s2f" cx="645.6" cy="261.6" r="3.5"/>
+<circle class="dot s2f" cx="686" cy="261.5" r="3.5"/>
 <line class="ref" x1="0" y1="166.9" x2="686" y2="166.9" stroke-dasharray="6 5"/>
-<polyline class="line s1" points="0,173.2 42.9,173.2 85.8,173.2 128.6,173.2 171.5,173.2 214.4,173.2 257.3,177.8 300.1,177.8 343,177.8 385.9,177.8 428.8,177.8 471.6,239.7 514.5,239.7 557.4,239.7 600.3,318.9 643.1,318.9 686,318.9" stroke-dasharray="6 5"/>
+<polyline class="line s1" points="0,173.2 40.4,173.2 80.7,173.2 121.1,173.2 161.4,173.2 201.8,173.2 242.1,177.8 282.5,177.8 322.8,177.8 363.2,177.8 403.5,177.8 443.9,239.7 484.2,239.7 524.6,239.7 564.9,318.9 605.3,318.9 645.6,318.9 686,318.9" stroke-dasharray="6 5"/>
 <circle class="dot s1f" cx="0" cy="173.2" r="3.5"/>
-<circle class="dot s1f" cx="42.9" cy="173.2" r="3.5"/>
-<circle class="dot s1f" cx="85.8" cy="173.2" r="3.5"/>
-<circle class="dot s1f" cx="128.6" cy="173.2" r="3.5"/>
-<circle class="dot s1f" cx="171.5" cy="173.2" r="3.5"/>
-<circle class="dot s1f" cx="214.4" cy="173.2" r="3.5"/>
-<circle class="dot s1f" cx="257.3" cy="177.8" r="3.5"/>
-<circle class="dot s1f" cx="300.1" cy="177.8" r="3.5"/>
-<circle class="dot s1f" cx="343" cy="177.8" r="3.5"/>
-<circle class="dot s1f" cx="385.9" cy="177.8" r="3.5"/>
-<circle class="dot s1f" cx="428.8" cy="177.8" r="3.5"/>
-<circle class="dot s1f" cx="471.6" cy="239.7" r="3.5"/>
-<circle class="dot s1f" cx="514.5" cy="239.7" r="3.5"/>
-<circle class="dot s1f" cx="557.4" cy="239.7" r="3.5"/>
-<circle class="dot s1f" cx="600.3" cy="318.9" r="3.5"/>
-<circle class="dot s1f" cx="643.1" cy="318.9" r="3.5"/>
+<circle class="dot s1f" cx="40.4" cy="173.2" r="3.5"/>
+<circle class="dot s1f" cx="80.7" cy="173.2" r="3.5"/>
+<circle class="dot s1f" cx="121.1" cy="173.2" r="3.5"/>
+<circle class="dot s1f" cx="161.4" cy="173.2" r="3.5"/>
+<circle class="dot s1f" cx="201.8" cy="173.2" r="3.5"/>
+<circle class="dot s1f" cx="242.1" cy="177.8" r="3.5"/>
+<circle class="dot s1f" cx="282.5" cy="177.8" r="3.5"/>
+<circle class="dot s1f" cx="322.8" cy="177.8" r="3.5"/>
+<circle class="dot s1f" cx="363.2" cy="177.8" r="3.5"/>
+<circle class="dot s1f" cx="403.5" cy="177.8" r="3.5"/>
+<circle class="dot s1f" cx="443.9" cy="239.7" r="3.5"/>
+<circle class="dot s1f" cx="484.2" cy="239.7" r="3.5"/>
+<circle class="dot s1f" cx="524.6" cy="239.7" r="3.5"/>
+<circle class="dot s1f" cx="564.9" cy="318.9" r="3.5"/>
+<circle class="dot s1f" cx="605.3" cy="318.9" r="3.5"/>
+<circle class="dot s1f" cx="645.6" cy="318.9" r="3.5"/>
 <circle class="dot s1f" cx="686" cy="318.9" r="3.5"/>
-<polyline class="line s2" points="0,173.1 42.9,173.1 85.8,173.1 128.6,173.1 171.5,173.1 214.4,253.3 257.3,257.9 300.1,257.9 343,257.9 385.9,257.9 428.8,257.9 471.6,319.8 514.5,319.7 557.4,319.7 600.3,318.7 643.1,318.7 686,318.7" stroke-dasharray="6 5"/>
+<polyline class="line s2" points="0,173.1 40.4,173.1 80.7,173.1 121.1,173.1 161.4,173.1 201.8,253.3 242.1,257.9 282.5,257.9 322.8,257.9 363.2,257.9 403.5,257.9 443.9,319.8 484.2,319.7 524.6,319.7 564.9,318.7 605.3,318.7 645.6,318.7 686,318.7" stroke-dasharray="6 5"/>
 <circle class="dot s2f" cx="0" cy="173.1" r="3.5"/>
-<circle class="dot s2f" cx="42.9" cy="173.1" r="3.5"/>
-<circle class="dot s2f" cx="85.8" cy="173.1" r="3.5"/>
-<circle class="dot s2f" cx="128.6" cy="173.1" r="3.5"/>
-<circle class="dot s2f" cx="171.5" cy="173.1" r="3.5"/>
-<circle class="dot s2f" cx="214.4" cy="253.3" r="3.5"/>
-<circle class="dot s2f" cx="257.3" cy="257.9" r="3.5"/>
-<circle class="dot s2f" cx="300.1" cy="257.9" r="3.5"/>
-<circle class="dot s2f" cx="343" cy="257.9" r="3.5"/>
-<circle class="dot s2f" cx="385.9" cy="257.9" r="3.5"/>
-<circle class="dot s2f" cx="428.8" cy="257.9" r="3.5"/>
-<circle class="dot s2f" cx="471.6" cy="319.8" r="3.5"/>
-<circle class="dot s2f" cx="514.5" cy="319.7" r="3.5"/>
-<circle class="dot s2f" cx="557.4" cy="319.7" r="3.5"/>
-<circle class="dot s2f" cx="600.3" cy="318.7" r="3.5"/>
-<circle class="dot s2f" cx="643.1" cy="318.7" r="3.5"/>
+<circle class="dot s2f" cx="40.4" cy="173.1" r="3.5"/>
+<circle class="dot s2f" cx="80.7" cy="173.1" r="3.5"/>
+<circle class="dot s2f" cx="121.1" cy="173.1" r="3.5"/>
+<circle class="dot s2f" cx="161.4" cy="173.1" r="3.5"/>
+<circle class="dot s2f" cx="201.8" cy="253.3" r="3.5"/>
+<circle class="dot s2f" cx="242.1" cy="257.9" r="3.5"/>
+<circle class="dot s2f" cx="282.5" cy="257.9" r="3.5"/>
+<circle class="dot s2f" cx="322.8" cy="257.9" r="3.5"/>
+<circle class="dot s2f" cx="363.2" cy="257.9" r="3.5"/>
+<circle class="dot s2f" cx="403.5" cy="257.9" r="3.5"/>
+<circle class="dot s2f" cx="443.9" cy="319.8" r="3.5"/>
+<circle class="dot s2f" cx="484.2" cy="319.7" r="3.5"/>
+<circle class="dot s2f" cx="524.6" cy="319.7" r="3.5"/>
+<circle class="dot s2f" cx="564.9" cy="318.7" r="3.5"/>
+<circle class="dot s2f" cx="605.3" cy="318.7" r="3.5"/>
+<circle class="dot s2f" cx="645.6" cy="318.7" r="3.5"/>
 <circle class="dot s2f" cx="686" cy="318.7" r="3.5"/>
 <line class="ref" x1="694" y1="112.9" x2="708" y2="112.9"/>
 <text class="secondary num" x="713" y="116.9" xml:space="preserve">541  ol's layer, ol/Feature</text>
 <line class="ref" x1="694" y1="166.9" x2="708" y2="166.9" stroke-dasharray="6 5"/>
 <text class="secondary num" x="713" y="170.9" xml:space="preserve">430  ol's layer, RenderFeatures</text>
-<line class="line s2" x1="694" y1="261.6" x2="708" y2="261.6"/>
-<text class="primary num" x="713" y="265.6" xml:space="preserve">235  WebGPU, ol/Feature</text>
-<line class="line s1" x1="694" y1="276.6" x2="708" y2="276.6"/>
-<text class="primary num" x="713" y="280.6" xml:space="preserve">235  WebGL2, ol/Feature</text>
+<line class="line s2" x1="694" y1="261.5" x2="708" y2="261.5"/>
+<text class="primary num" x="713" y="265.5" xml:space="preserve">235  WebGPU, ol/Feature</text>
+<line class="line s1" x1="694" y1="276.5" x2="708" y2="276.5"/>
+<text class="primary num" x="713" y="280.5" xml:space="preserve">235  WebGL2, ol/Feature</text>
 <line class="line s2" x1="694" y1="318.7" x2="708" y2="318.7" stroke-dasharray="6 5"/>
 <text class="primary num" x="713" y="322.7" xml:space="preserve">118  WebGPU, RenderFeatures</text>
 <line class="line s1" x1="694" y1="333.7" x2="708" y2="333.7" stroke-dasharray="6 5"/>
