@@ -30,7 +30,14 @@ const args = Object.fromEntries(
  * Cases our layers are not expected to pass yet, with the reason. They are
  * still rendered and reported, but do not fail the run.
  */
-const KNOWN = {};
+const KNOWN = {
+  // cases of OpenLayers' WebGPU renderer (cases-webgpu), against ol's Canvas layer
+  'webgpu-declutter-groups': 'a symbol only takes part in decluttering when its style says so (docs/limitations.md): the lower circle is drawn',
+  'webgpu-text-declutter': "the same for the symbols, and ol's Canvas layer of 10.11 has no text-max-width",
+  'webgpu-vector-z-index': 'labels are drawn after the geometries of their layer, whatever their z-index (docs/limitations.md): the polygon does not cover the lower label',
+  'webgpu-layer-opacity':
+    "a background under a translucent layer: ours fades it with the layer and draws the features over it, ol's Canvas layer does not fade it, upstream's WebGPU renderer fades both as one image",
+};
 
 /**
  * Cases whose expected.png cannot be reproduced on another machine, so our
@@ -44,6 +51,12 @@ const KNOWN = {};
 const COMPARE_WITH_OL = {
   'webgl-text-style': 'fonts differ per machine',
   'webgl-text-style-linestring': 'fonts differ per machine',
+};
+
+/** Room for the cases of OpenLayers' WebGPU renderer against ol's Canvas layer, where the case's own is not enough. */
+const WEBGPU_CASE_TOLERANCE = {
+  // the label that a polygon should cover is a quarter of a percent of the image: the 2% of the case would let it through
+  'webgpu-vector-z-index': 0.001,
 };
 
 const casesDir = join(here, 'cases');
@@ -63,7 +76,7 @@ const server = await createServer({
   root: here,
   logLevel: 'warn',
   server: {port: 5181, strictPort: false, fs: {allow: [root]}},
-  optimizeDeps: {entries: ['harness.ts', 'cases/*/main.js', 'gputext.ts', 'labels.ts', 'bend.ts', 'smooth.ts', 'workers.ts', 'slices.ts', 'order.ts', 'removed.ts', 'extent.ts', 'simplify.ts', 'symbols.ts', 'renderfeature.ts', 'rebuild.ts']},
+  optimizeDeps: {entries: ['harness.ts', 'cases/*/main.js', 'cases-webgpu/*/main.js', 'gputext.ts', 'labels.ts', 'bend.ts', 'smooth.ts', 'thin.ts', 'workers.ts', 'slices.ts', 'order.ts', 'removed.ts', 'extent.ts', 'simplify.ts', 'symbols.ts', 'renderfeature.ts', 'rebuild.ts']},
   worker: {format: 'es'},
   plugins: [
     {
@@ -234,6 +247,74 @@ for (const name of cases) {
       (row.note ? `   (${row.note})` : ''),
   );
   for (const l of layers) {
+    for (const e of row[l].errors) {
+      console.log(`    [${l}] ${e.slice(0, 300)}`);
+    }
+  }
+}
+
+// --- cases of OpenLayers' WebGPU renderer ----------------------------------
+// Flat styles on ol/layer/Vector, from the webgpu-renderer branch (see
+// tasks/sync-webgpu-tests.js). The reference of our layers is ol's Canvas
+// layer of the installed ol, drawn here; upstream's expected.png (its own
+// WebGPU renderer, on its machine) is reported next to it.
+const webgpuCasesDir = join(here, 'cases-webgpu');
+const webgpuCases = existsSync(webgpuCasesDir)
+  ? readdirSync(webgpuCasesDir, {withFileTypes: true})
+      .filter((d) => d.isDirectory() && (!args.match || d.name.includes(args.match)))
+      .map((d) => d.name)
+  : [];
+if (webgpuCases.length) {
+  console.log("\ncases of OpenLayers' WebGPU renderer (reference: ol's Canvas layer):");
+}
+for (const name of webgpuCases) {
+  const dir = join(webgpuCasesDir, name);
+  const expectedFile = join(dir, 'expected.png');
+  const row = {case: name, set: 'webgpu', known: KNOWN[name]};
+  for (const layer of ['ol', ...layers.filter((l) => l !== 'ol')]) {
+    errors.length = 0;
+    const rendered = new Promise((resolve) => (onRender = resolve));
+    await page.goto(`${base}index.html?case=${name}&layer=${layer}`, {waitUntil: 'networkidle'});
+    const config = await Promise.race([rendered, new Promise((r) => setTimeout(() => r({timeout: true}), 30_000))]);
+    try {
+      await page.waitForFunction(() => window.__olgpuSettled?.(), null, {timeout: 30_000, polling: 50});
+    } catch {
+      errors.push('timed out waiting for ol-webgpu renderers');
+    }
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await page.screenshot({path: join(dir, `actual-${layer}.png`)});
+    const shot = readPng(join(dir, `actual-${layer}.png`));
+    const r = (row[layer] = {tolerance: WEBGPU_CASE_TOLERANCE[name] ?? config.tolerance ?? 0.005, errors: [...new Set(errors)].slice(0, 5)});
+    if (config.timeout) {
+      r.errors.push('the case did not call render()');
+    }
+    if (existsSync(expectedFile)) {
+      r.expected = compare(shot, readPng(expectedFile), join(reportDir, `${name}-${layer}-expected-diff.png`));
+    }
+    if (layer !== 'ol') {
+      r.mismatch = compare(shot, readPng(join(dir, 'actual-ol.png')), join(reportDir, `${name}-${layer}-diff.png`));
+      r.reference = 'canvas';
+      r.pass = r.mismatch <= r.tolerance && !config.timeout;
+    } else {
+      r.pass = true;
+    }
+  }
+  if (layers.includes('webgl2') && layers.includes('webgpu')) {
+    row.webgl2VsWebgpu = compare(readPng(join(dir, 'actual-webgl2.png')), readPng(join(dir, 'actual-webgpu.png')), join(reportDir, `${name}-webgl2-vs-webgpu-diff.png`));
+  }
+  results.push(row);
+  const pct = (v) => (v === undefined ? '   -   ' : `${(v * 100).toFixed(2).padStart(6)}%`);
+  console.log(
+    `${name.padEnd(38)} ` +
+      layers
+        .filter((l) => l !== 'ol')
+        .map((l) => `${l}: ${row[l].pass ? 'ok  ' : 'FAIL'} ${pct(row[l].mismatch)} vs canvas, ${pct(row[l].expected)} vs upstream`)
+        .join('   ') +
+      `   canvas vs upstream ${pct(row.ol.expected)}` +
+      (row.webgl2VsWebgpu !== undefined ? `   gl2↔gpu ${(row.webgl2VsWebgpu * 100).toFixed(2)}%` : '') +
+      (row.known ? `   (known: ${row.known})` : ''),
+  );
+  for (const l of Object.keys(row).filter((k) => row[k]?.errors)) {
     for (const e of row[l].errors) {
       console.log(`    [${l}] ${e.slice(0, 300)}`);
     }
@@ -744,9 +825,21 @@ if (args.rebuild !== 'false' && (!args.match || 'rebuild'.includes(args.match) |
       smooth[layer] = {'smoothFill page finished': {ok: false, detail: errors.join(' | ').slice(0, 300)}};
     }
   }
+  // thinStrokes (thin.ts)
+  const thin = {};
+  for (const layer of layers.filter((l) => l !== 'ol')) {
+    errors.length = 0;
+    await page.goto(`${base}thin.html?layer=${layer}`);
+    try {
+      await page.waitForFunction(() => window.__thin, null, {timeout: 30_000, polling: 50});
+      thin[layer] = await page.evaluate(() => window.__thin);
+    } catch {
+      thin[layer] = {'thinStrokes page finished': {ok: false, detail: errors.join(' | ').slice(0, 300)}};
+    }
+  }
   const checkNames = [...new Set(Object.values(checks).flatMap((c) => Object.keys(c)))];
   // the checks of smooth.ts are of the two layers only
-  for (const pages of [smooth, extra, ordered, removed, clipped, simplified, symbols]) {
+  for (const pages of [smooth, thin, extra, ordered, removed, clipped, simplified, symbols]) {
     for (const name of new Set(Object.values(pages).flatMap((c) => Object.keys(c)))) {
       checkNames.push(name);
       for (const run of Object.keys(checks)) {

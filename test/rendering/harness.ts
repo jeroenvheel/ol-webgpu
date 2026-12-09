@@ -16,8 +16,8 @@ if (!(window as any).render) {
   (window as any).render = (opts: unknown) => console.log('render()', opts);
 }
 
-const cases = import.meta.glob('./cases/*/main.js');
-const load = cases[`./cases/${name}/main.js`];
+const cases = import.meta.glob(['./cases/*/main.js', './cases-webgpu/*/main.js']);
+const load = cases[`./cases/${name}/main.js`] ?? cases[`./cases-webgpu/${name}/main.js`];
 if (!load) {
   document.body.textContent = `unknown case ${name}`;
 } else {

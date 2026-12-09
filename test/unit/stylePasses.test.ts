@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {buildStylePasses} from '../../src/render/stylePasses.js';
+import {buildStylePasses, withEvenThinStrokes} from '../../src/render/stylePasses.js';
 
 const names = (style: unknown, textAttributes: boolean) => Object.keys(buildStylePasses(style as any, {}, false, textAttributes).customAttributes).sort();
 
@@ -40,5 +40,32 @@ describe('buildStylePasses without the attributes of text', () => {
     expect(attributes).not.toContain('prop_name');
     expect(attributes).not.toContain('prop_other');
     expect(buildStylePasses(rules as any, {}, false, false).passes.length).toBe(buildStylePasses(rules as any, {}).passes.length);
+  });
+});
+
+describe('thinStrokes', () => {
+  const style = {'stroke-color': '#000', 'stroke-width': ['get', 'width'], 'fill-color': '#f00'};
+  const strokeOf = (thin: boolean) => buildStylePasses(style as any, {}, false, true, false, false, thin).passes[0].stroke!;
+
+  it('leaves the shaders of ol as they are without it', () => {
+    expect(strokeOf(false).fragmentShader).not.toContain('olgWidth');
+  });
+
+  it('draws a stroke at least a pixel wide, and as much lighter as it is narrower', () => {
+    const plain = strokeOf(false);
+    const thin = strokeOf(true);
+    expect(thin.vertexShader).toBe(plain.vertexShader);
+    expect(thin.fragmentShader).toBe(withEvenThinStrokes(plain.fragmentShader));
+    const main = thin.fragmentShader.slice(thin.fragmentShader.lastIndexOf('void main(void) {'));
+    expect(main).toContain('float olgWidth = max(v_width, 1.0);');
+    expect(main).toContain('* clamp(v_width, 0.0, 1.0);');
+    // the width of the stroke itself is read in those two places only
+    expect(main.match(/v_width/g)!.length).toBe(2);
+    // and the varying is still declared
+    expect(thin.fragmentShader).toContain('varying float v_width;');
+  });
+
+  it('says so when the shader is not the one it knows', () => {
+    expect(() => withEvenThinStrokes('void main(void) { gl_FragColor = vec4(1.0); }')).toThrow(/thinStrokes/);
   });
 });

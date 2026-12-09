@@ -42,6 +42,53 @@ the worker, so upstream's `@font-face` "Ubuntu" never reaches it, and the
 glyphs come from the machine's fallback font. That is why ol itself is off by
 1.6–2.1% here.
 
+**Cases of OpenLayers' WebGPU renderer.** OpenLayers has a WebGPU renderer
+in the making (branch `webgpu-renderer`, not released), with rendering cases
+of its own. Eleven of them draw flat styles with `ol/layer/Vector` that ol
+10.11 knows too, and are synced into `test/rendering/cases-webgpu` (`npm run
+sync-webgpu-tests`, with the layer class swapped and the wait for upstream's
+renderer taken out). Each is rendered with ol's Canvas layer of the
+installed ol and with both ol-webgpu layers, which are checked against the
+Canvas layer. Upstream's `expected.png` (its own renderer, on its machine)
+is reported next to it; two cases have none in the branch. Share of
+differing pixels, Chromium on Windows / AMD Radeon R9 200:
+
+| Case | WebGL2 and WebGPU ↔ Canvas | ↔ upstream's image | Canvas ↔ upstream's image |
+|---|---|---|---|
+| webgpu-background | 0.00% | 0.00% | 0.00% |
+| webgpu-vector-antimeridian | 0.00% | 0.00% | 0.00% |
+| webgpu-vector-draw-order | 0.00% | 2.01% | 2.01% |
+| webgpu-vector-fill-stroke-order | 0.00% | 4.97% | 4.91% |
+| webgpu-vector-line-cap-join | 0.00% | 0.13% | 0.13% |
+| webgpu-vector-sharp-join | 0.01% | 0.02% | 0.00% |
+| webgpu-vector-thin-stroke-rotation | 0.00% | 0.61% | 0.61% |
+| webgpu-vector-z-index | 0.24% (known) | | |
+| webgpu-declutter-groups | 3.08% (known) | 4.80% | 1.73% |
+| webgpu-text-declutter | 2.30% (known) | | |
+| webgpu-layer-opacity | 100% (known) | 9.77% | 100% |
+
+WebGL2 and WebGPU give the same pixels in all eleven. Seven pass. Where
+they differ from upstream's image, ol's Canvas layer differs from it as
+much: fonts of the machine, and choices of upstream's renderer (it draws
+the strokes of a rule over the fills of the next one, and a thin stroke as
+one dark pixel). Four are known differences and do not fail the run:
+
+- `webgpu-declutter-groups` and `webgpu-text-declutter`: a symbol only takes
+  part in decluttering when its style says so (see
+  [limitations](limitations.md)), so the circles ol's Canvas layer leaves
+  out are drawn. In the second one ol's Canvas layer of 10.11 also has no
+  `text-max-width`.
+- `webgpu-vector-z-index`: labels are drawn after the geometries of their
+  layer, whatever their `z-index` (see [limitations](limitations.md)), so
+  the polygon with the higher `z-index` does not cover the label with the
+  lower one. The label is small: the check allows 0.1% here, not the 2% of
+  the case.
+- `webgpu-layer-opacity`: a translucent layer with a `background`. The three
+  renderers each do something else: ol's Canvas layer does not fade the
+  background, upstream's renderer fades background and features as one
+  image, and the ol-webgpu layers fade the background and draw the faded
+  features over it.
+
 **Labels on the GPU.** `test/rendering/gputext.ts` renders ten scenarios
 with ol's Canvas vector layer and with both backends, at pixel ratios 1 and
 2, and compares the screenshots (share of differing pixels, Chromium on
@@ -200,7 +247,11 @@ fails.
 layer is built in slices, a change that comes during the slices is built
 too, and a `renderOrder` is sorted in slices, with only what changed sorted
 again. `test/rendering/workers.ts`: a second worker builds when the first
-is busy. `test/rendering/smooth.ts` checks the four cases of `smoothFill`
+is busy. `test/rendering/thin.ts` checks `thinStrokes`: strokes of half and a
+quarter of a pixel have the ink of their width between two rows of pixels,
+over one and in between, without the option they differ by more than a
+quarter of a pixel, and strokes of a pixel or more have the same pixels
+either way. `test/rendering/smooth.ts` checks the four cases of `smoothFill`
 (hard edges without it, a fade outside the polygon with it, a translucent
 fill that is not darker at its edge and keeps its hole, no band with a
 stroke), and `test/rendering/bend.ts` text along a line with bends.

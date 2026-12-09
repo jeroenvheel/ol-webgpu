@@ -77,6 +77,8 @@ export interface GpuVectorRendererOptions extends WorkerOptions {
    * as ol's WebGL layers draw them.
    */
   smoothFill?: boolean;
+  /** Strokes narrower than a pixel are drawn a pixel wide and as much lighter. Default false: as ol's WebGL layers draw them. */
+  thinStrokes?: boolean;
   /**
    * WebGL2: whether the buffers are also kept in memory, see `keepCpuCopies`:
    * true, false, or by default up to `KEEP_BUFFERS_UP_TO` bytes of them.
@@ -306,6 +308,7 @@ export default abstract class BaseGpuVectorRenderer<B, S extends Surface = Surfa
   protected readonly preserveDrawingBuffer: boolean;
   protected readonly antialias: boolean;
   private readonly smoothFill: boolean;
+  private readonly thinStrokes: boolean;
   private readonly simplify: boolean;
   /** The style has a dash or a pattern along its strokes: those run on with every vertex, so none is left out. */
   private dashed = false;
@@ -417,6 +420,7 @@ export default abstract class BaseGpuVectorRenderer<B, S extends Surface = Surfa
     this.preserveDrawingBuffer = this.spec.preserveDrawingBuffer;
     this.antialias = this.spec.antialias;
     this.smoothFill = !!options.smoothFill;
+    this.thinStrokes = !!options.thinStrokes;
     this.simplify = options.simplify !== false;
     this.keepBuffers = options.keepBuffers;
     this.webgl2 = backend === 'webgl2';
@@ -700,7 +704,7 @@ export default abstract class BaseGpuVectorRenderer<B, S extends Surface = Surfa
     const fades = !!this.declutter && this.textMode === 'gpu' && !!buildSymbolEvaluator(this.style, this.variables, () => 0);
     this.clips = !!this.getLayer().getExtent();
     this.dashed = styleHas(this.style, /^stroke-(line-dash|pattern)/);
-    return buildStylePasses(this.style, this.variables, this.smoothFill, this.textMode === 'canvas', fades, this.clips);
+    return buildStylePasses(this.style, this.variables, this.smoothFill, this.textMode === 'canvas', fades, this.clips, this.thinStrokes);
   }
 
   /** The layer had an extent when its passes were made: its symbols are cut off at it (see `buildStylePasses`). */

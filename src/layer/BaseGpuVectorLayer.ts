@@ -31,6 +31,13 @@ export interface GpuVectorLayerOptions<S extends VectorSource = VectorSource> ex
    */
   smoothFill?: boolean;
   /**
+   * Strokes narrower than a pixel are drawn a pixel wide and as much
+   * lighter, so they have the same ink wherever they run and do not flicker
+   * when the view moves. Default false (pixel parity with ol's WebGL
+   * layers, where such a stroke is lighter or darker by where it runs).
+   */
+  thinStrokes?: boolean;
+  /**
    * WebGL2 only: keep a copy of the layer's buffers in memory, to upload
    * them again at once after a lost context or when the layer moves to
    * another canvas (other layers came between it and its neighbours).
@@ -110,6 +117,7 @@ export default abstract class BaseGpuVectorLayer<S extends VectorSource = Vector
       preserveDrawingBuffer,
       antialias,
       smoothFill,
+      thinStrokes,
       keepBuffers,
       simplify,
       renderOrder,
@@ -164,6 +172,7 @@ export default abstract class BaseGpuVectorLayer<S extends VectorSource = Vector
       preserveDrawingBuffer: this.gpuOptions.preserveDrawingBuffer,
       antialias: this.gpuOptions.antialias,
       smoothFill: this.gpuOptions.smoothFill,
+      thinStrokes: this.gpuOptions.thinStrokes,
       keepBuffers: this.gpuOptions.keepBuffers,
       simplify: this.gpuOptions.simplify,
       renderOrder: this.renderOrder,

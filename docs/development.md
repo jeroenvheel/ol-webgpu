@@ -10,6 +10,7 @@ npx playwright install chromium   # for the browser tests and the benchmark
 npm run build:wasm            # crates/* → src/wasm/*.wasm
 npm run fetch-upstream        # ol's rendering tests + data for the installed ol version → .upstream/
 npm run sync-upstream-tests   # copy ol's WebGLVector rendering cases + data into test/rendering
+npm run sync-webgpu-tests -- path/to/openlayers   # copy the cases of ol's WebGPU renderer (branch webgpu-renderer) into test/rendering/cases-webgpu
 npm run dev                   # examples on http://localhost:5180 (compare.html, bench.html)
 npm test                      # unit tests (vitest): golden buffers, shader translation
 npm run test:rust             # cargo tests of both crates

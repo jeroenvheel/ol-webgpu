@@ -50,6 +50,7 @@
     "bench:machine": "node bench/machine.js",
     "fetch-upstream": "node tasks/fetch-upstream.js",
     "sync-upstream-tests": "node tasks/sync-upstream-tests.js",
+    "sync-webgpu-tests": "node tasks/sync-webgpu-tests.js",
     "sync-local": "node tasks/sync-local.js",
     "build:examples": "vite build"
   },

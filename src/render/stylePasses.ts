@@ -67,6 +67,33 @@ export const REF_ATTRIBUTE = 'olgpuRef';
 const EDGE_WIDTH = 1;
 
 /**
+ * ol's stroke shader with strokes narrower than a pixel drawn a pixel wide
+ * and as much lighter. The shader takes the edge of a stroke half a pixel
+ * to each side (`smoothstep(0.5, -0.5, distance)`), which is as much ink as
+ * the stroke has while it is a pixel wide or more. A narrower one is too
+ * light where it runs between two rows of pixels and too dark where it runs
+ * over one (0.31 and 0.84 of a pixel for half a pixel of stroke), so it
+ * flickers when the view moves. A pixel wide and `width` times as opaque it
+ * has the ink of its width wherever it runs, as a Canvas has it. The
+ * rectangle the vertex shader makes is wide enough: it has a pixel to each
+ * side already.
+ */
+export function withEvenThinStrokes(fragmentShader: string): string {
+  const at = fragmentShader.lastIndexOf(MAIN);
+  const alpha = 'color.a *= smoothstep(0.5, -0.5, distanceField);';
+  if (at < 0 || !fragmentShader.includes(alpha, at)) {
+    throw new Error('ol-webgpu: the stroke shader of this ol is not the one thinStrokes was written for');
+  }
+  const body = fragmentShader
+    .slice(at + MAIN.length)
+    .replaceAll('v_width', 'olgWidth')
+    .replace(alpha, 'color.a *= smoothstep(0.5, -0.5, distanceField) * clamp(v_width, 0.0, 1.0);');
+  return `${fragmentShader.slice(0, at)}${MAIN}
+  float olgWidth = max(v_width, 1.0);${body}`;
+}
+const MAIN = 'void main(void) {';
+
+/**
  * @param smoothFill Fills without a stroke get an `edge` sub pass: the rings
  *   of the polygons drawn as lines with ol's stroke shader, in the fill
  *   colour, fading from the edge of the polygon to nothing `EDGE_WIDTH`
@@ -121,6 +148,7 @@ export function fadeClock(): number {
  * @param symbolFade symbols fade in and out by `FADE_ATTRIBUTE`
  * @param clip the layer has an extent: symbols are cut off at it too (ol's
  *   shaders do that for fills and strokes only, by `u_renderExtent`)
+ * @param thinStrokes strokes narrower than a pixel keep their ink (see `withEvenThinStrokes`)
  */
 export function buildStylePasses(
   style: FlatStyleLike,
@@ -129,6 +157,7 @@ export function buildStylePasses(
   textAttributes = true,
   symbolFade = false,
   clip = false,
+  thinStrokes = false,
 ): StylePasses {
   const styleShaders = convertStyleToShaders((textAttributes ? style : withoutText(style)) as any, variables);
 
@@ -189,7 +218,7 @@ export function buildStylePasses(
       pass.stroke = {
         kind: 'line',
         vertexShader: b.getStrokeVertexShader()!,
-        fragmentShader: b.getStrokeFragmentShader()!,
+        fragmentShader: thinStrokes ? withEvenThinStrokes(b.getStrokeFragmentShader()!) : b.getStrokeFragmentShader()!,
         ...lineAttributes(),
       };
     } else if (smoothFill && pass.fill && !/pattern|texture/i.test(b.getFillColorExpression())) {
